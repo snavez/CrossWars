@@ -99,12 +99,16 @@ export class Room {
     if (d.t === "keep" && st.phase === "won") { st.phase = "bonus"; g.msg = "Bonus round: the winner is locked, but words still count."; this.save(); return this.broadcast(); }
     if (d.t === "reveal" && (st.phase === "won" || st.phase === "bonus")) { this.finish(); return; }
     if (d.t === "again" && st.phase === "over") { this.newGame(g.starter ^ 1); return; }
+    // between games either player can propose new settings; the other accepts or declines
+    if (d.t === "propose" && st.phase === "over") { const n = parseSettings(d.s); st.proposal = { from: seat, s: { spell: n.spell, timer: n.timer, diff: n.diff } }; st.answer = null; this.save(); return this.broadcast(); }
+    if (d.t === "answer" && st.proposal && st.proposal.from !== seat) { if (d.ok) Object.assign(st.settings, st.proposal.s); st.answer = { by: seat, ok: !!d.ok, s: st.proposal.s }; st.proposal = null; this.save(); return this.broadcast(); }
+    if (d.t === "withdraw" && st.proposal && st.proposal.from === seat) { st.proposal = null; this.save(); return this.broadcast(); }
   }
 
   // ---------- the game ----------
   newGame(starter) {
     const st = this.st, s = st.settings;
-    st.gid++;
+    st.gid++; st.proposal = null; st.answer = null;
     st.game = { gid: st.gid, ans: makeGrid(s.spell), known: {}, kt: {}, tc: 0, solved: {}, turn: starter, starter,
       P: [0, 1].map(() => ({ pts: 0, bank: BANK, h: EMPTY() })), ready: [false, false], goAt: 0, deadline: 0, turnStart: 0,
       winner: null, flag: false, mv: 0, fresh: [], msg: `${st.seats[starter].name} to start.` };
@@ -194,6 +198,9 @@ export class Room {
       left: live ? Math.max(0, Math.ceil((g.deadline - now) / 1000)) : null,
       turn: rel(g.turn), known, ks, solved, winner: rel(g.winner), ready: [g.ready[me], g.ready[them]],
       count: st.phase === "ready" && g.goAt ? Math.max(1, Math.ceil((g.goAt - now) / 1000)) : 0,
+      settings: { spell: s.spell, timer: s.timer, diff: s.diff },
+      proposal: st.proposal ? { mine: st.proposal.from === seat, s: st.proposal.s } : null,
+      answer: st.answer ? { mine: st.answer.by === seat, ok: st.answer.ok, s: st.answer.s } : null,
       msg: g.msg, mv: g.mv, fresh: g.fresh, ans: over ? g.ans : null, away: !on[them],
       P: [{ name: st.seats[me].name, pts: g.P[me].pts, h: g.P[me].h, bank: bankOf(me) },
           { name: st.seats[them] ? st.seats[them].name : "?", pts: g.P[them].pts, h: over ? g.P[them].h : null, bank: bankOf(them) }],
