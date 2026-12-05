@@ -32,7 +32,10 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .ghost{background:none;border:2px solid var(--line);border-radius:8px;padding:2px 10px;font-weight:700;font-size:13px;min-height:34px}
 .icon{width:36px;padding:0;display:grid;place-items:center}
 .icon svg{width:20px;height:20px}
-.score{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:5px 0 0;flex:none}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;margin:5px 0 0;flex:none;align-items:center}
+.goal{text-align:center;font-size:11px;font-weight:800;line-height:1.05;color:var(--mute)}.goal b{display:block;font-size:20px;color:var(--ink)}
+.pips{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}.pips i{width:8px;height:8px;border-radius:50%;border:2px solid var(--c)}.pips i.on{background:var(--c)}
+.pl>span:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:0 4px;min-width:0}
 .pl{border:2px solid var(--line);border-radius:10px;padding:1px 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center;font-weight:700;opacity:.5;transition:opacity .2s}
 .pl.on{opacity:1;border-color:var(--c);box-shadow:inset 0 -4px 0 var(--c)}
 .pl b{font-size:21px;font-weight:900}
@@ -50,9 +53,9 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 </style>
 <header><h1>Crosswordles</h1><span class="hb">
 <button class="ghost" id="giveBtn" hidden>Reveal</button>
-<button class="ghost icon" id="helpBtn" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a3 3 0 0 1 5.6 1.3c0 2-3 2.5-3 4.3"/><circle cx="12" cy="17.8" r=".6" fill="currentColor"/></svg></button>
-<button class="ghost icon" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.4 1.4-1 2.5 1 2.5-2.4 1.4-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7L4.7 15.4l1-2.5-1-2.5L7.1 9l.6-2.7 2.7.6z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
-<button class="ghost" id="newBtn">New</button></span></header>
+<button class="ghost" id="newBtn">New</button>
+<button class="ghost icon" id="helpBtn" title="Tutorial" aria-label="Tutorial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a3 3 0 0 1 5.6 1.3c0 2-3 2.5-3 4.3"/><circle cx="12" cy="17.8" r=".6" fill="currentColor"/></svg></button>
+<button class="ghost icon" id="gearBtn" title="Game and personal settings" aria-label="Game and personal settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.8l1.6 2.3 2.7-.6.6 2.7 2.4 1.4-1 2.5 1 2.5-2.4 1.4-.6 2.7-2.7-.6L12 21.2l-1.6-2.3-2.7.6-.6-2.7L4.7 15.4l1-2.5-1-2.5L7.1 9l.6-2.7 2.7.6z"/><circle cx="12" cy="12" r="3.2"/></svg></button></span></header>
 <div class="score" id="score"></div>
 <div class="turnbar idle" id="turnbar">Pick an opponent to start</div>
 <div class="msg" id="msg"></div>
@@ -109,7 +112,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 </div>
 
 <style>
-.ov{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 96%,transparent);display:none;place-items:center;padding:16px;z-index:5;overflow:auto}
+.ov{position:fixed;inset:var(--hdr,0px) 0 0 0;background:color-mix(in srgb,var(--bg) 96%,transparent);display:none;place-items:center;padding:16px;z-index:5;overflow:auto}
 .ov.show{display:grid}
 .card{max-width:420px;width:100%;border:3px solid var(--line);border-radius:14px;padding:18px;background:var(--cell)}
 .card h3{font-size:26px;line-height:1.1;margin:0 0 8px;font-weight:900;text-wrap:balance}
@@ -129,6 +132,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .note{font-size:13px;color:var(--mute);margin-top:6px}
 .rev{display:grid;gap:10px;margin:8px 0}
 .rev div{font-size:14px}.rev b{font-size:18px;letter-spacing:.08em}
+.bigcount{font-size:96px!important;line-height:1!important;margin:10px 0!important}
 .bigcode{font-size:44px;font-weight:900;letter-spacing:.18em;text-align:center;margin:4px 0}
 .link{font-size:13px;word-break:break-all;color:var(--mute);background:var(--bg);border-radius:8px;padding:8px;user-select:all;-webkit-user-select:all}
 .terms{list-style:none;padding:0;margin:8px 0 4px;display:grid;gap:6px}
@@ -141,7 +145,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 </style>
 <div class="ov show" id="setup"><div class="card">
 <div id="resumeBox"></div>
-<h3>New duel</h3>
+<h3>CrossWar!</h3>
 <p>Five hidden words, crossword-style. Greens are shared; everything else is yours alone. First to solve three wins.</p>
 <label for="n1">Your name</label><input id="n1" placeholder="Your name" maxlength="12" autocomplete="nickname">
 <label>Opponent</label><div class="seg" id="modeSeg"><button data-v="online">Online</button><button data-v="easy">Easy bot</button><button data-v="hard">Hard bot</button><button data-v="pass">Pass &amp; play</button></div>
@@ -150,7 +154,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <div id="codeWrap" hidden><label for="code">Game code</label><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="e.g. K7QM" style="text-transform:uppercase;letter-spacing:.2em;font-weight:800"></div></div>
 <div class="sum" id="sumBox"><span id="sumTxt"></span><button class="ghost" id="sumBtn">Change</button></div>
 <button class="go" id="startBtn">Start</button>
-<button class="go alt" id="tutBtn">How to play</button>
+<p class="note" style="text-align:center;margin-top:10px">New here? Tap <b>?</b> at the top for a quick tutorial. The cog has game and personal settings.</p>
 </div></div>
 
 <div class="ov" id="invite"><div class="card">
@@ -167,14 +171,16 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 
 <div class="ov" id="settings"><div class="card">
 <h3>Settings</h3>
-<h4 style="border:0;margin:4px 0 0;padding:0">This game</h4>
+<h4 style="border:0;margin:4px 0 0;padding:0">Game</h4>
 <p class="note" id="gameNote">The host's settings are shown to their opponent in the invitation.</p>
 <label>Spelling</label><div class="seg" id="spellSeg"><button data-v="uk">UK / NZ</button><button data-v="us">US</button></div>
 <label>Timer</label><div class="seg" id="timeSeg"><button data-v="0">Relaxed</button><button data-v="60">60 s</button><button data-v="20">20 s</button><button data-v="bank">3 min clock</button></div>
 <p class="note" id="timeNote"></p>
 <label>Clue history</label><div class="seg" id="memSeg"><button data-v="0">Shown</button><button data-v="1">Memory mode</button></div>
+<p class="note" id="memNote"></p>
 <label>Who starts</label><div class="seg" id="startSeg"><button data-v="0">Me</button><button data-v="1">Opponent</button></div>
-<h4>Just me</h4>
+<h4>Personal</h4>
+<p class="note">Only changes your own screen.</p>
 <label>Lock in green letters</label><div class="seg" id="lockSeg"><button data-v="1">On</button><button data-v="0">Off</button></div>
 <p class="note">Greens appear in your typing row and can't be typed over.</p>
 <label>Theme</label><div class="seg" id="themeSeg"><button data-v="auto">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
@@ -183,6 +189,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <button class="go" id="setDone">Done</button>
 </div></div>
 
+<div class="ov" id="ready"><div class="card" style="text-align:center"><h3 id="readyT">Ready?</h3><div id="readyB"></div><button class="go me" id="readyBtn">I'm ready</button></div></div>
 <div class="ov" id="hand"><div class="card"><h3 id="handT"></h3><p>Pass the device. Tap when only they are looking.</p><button class="go" id="handBtn">I'm ready</button></div></div>
 <div class="ov" id="wait"><div class="card"><h3 id="waitT">Connecting…</h3><div id="waitB"></div><button class="go alt" id="waitX">Cancel</button></div></div>
 <div class="ov" id="end"><div class="card"><h3 id="endT"></h3><div class="rev" id="endR"></div><button class="go" id="keepBtn" hidden>Keep guessing the rest</button><button class="go alt" id="againBtn">Play again</button></div></div>
@@ -210,6 +217,9 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .tnav .go{margin:0;flex:1;min-height:46px;font-size:16px}
 .dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--key)}.dots i.on{background:var(--ink)}
+.mockhdr{width:100%;max-width:320px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--line);padding-bottom:4px}
+.mockhdr b{font-size:18px;font-weight:900}.mockhdr .ghost{display:grid;place-items:center;min-height:30px}.mockhdr .icon{width:30px}
+.mockhdr .hl{box-shadow:0 0 0 4px var(--me);animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--me) 40%,transparent)}}
 .cap{font-size:13px;color:var(--mute);text-align:center;max-width:300px}
 </style>
 <div id="flash"></div>
@@ -271,20 +281,48 @@ let G=null,busy=false,thinking=false,tick=null,left=0,lastTurnKey="";
 let NET=null,peer=null,conn=null,guestName="",guestToken="",gid=0,prevPhase="",code="";
 const cur=()=>G.P[G.turn];
 const viewer=()=>mode==="pass"?G.turn:0;
-const myTurn=()=>G&&G.phase!=="over"&&G.turn===viewer()&&!cur().bot&&!cur().remote&&!busy;
+const myTurn=()=>G&&(G.phase==="play"||G.phase==="bonus")&&G.turn===viewer()&&!cur().bot&&!cur().remote&&!busy;
 const overlayOpen=()=>[...document.querySelectorAll(".ov")].some(o=>o.classList.contains("show"));
 
 function start(){
   setDialect(spell);stopClock();
   const bot=mode==="easy"||mode==="hard";
   const n1=$("n1").value.trim()||"Player 1",n2=NET==="host"?guestName:bot?"Computer":($("n2").value.trim()||"Player 2");
-  G={ans:makeGrid(),known:{},solved:{},turn:starter,sel:"A1",typed:"",fresh:[],phase:"play",gid:Date.now()%1e9+(++gid),
+  G={ans:makeGrid(),known:{},solved:{},turn:starter,sel:"A1",arr:[null,null,null,null,null],fresh:[],phase:timer?"ready":"play",ready:[false,!!bot&&!NET],gid:Date.now()%1e9+(++gid),
      P:[{name:n1,c:"var(--me)",pts:0,bank:BANK,h:EMPTY()},{name:n2,bot:bot&&!NET,remote:NET==="host",c:"var(--opp)",pts:0,bank:BANK,h:EMPTY()}]};
   closeAll();busy=false;thinking=false;lastTurnKey="";
   $("giveBtn").hidden=true;$("keepBtn").hidden=true;$("againBtn").textContent="Play again";
   setMsg(matchMedia("(pointer:fine)").matches&&!start.tip?"Tip: you can type on your keyboard. Tab switches words.":`<strong>${esc(cur().name)}</strong> to start.`);start.tip=1;
   render();
+  if(G.phase==="ready")showReady();else begin(true);
+}
+function begin(fresh){
+  if(!fresh){G.phase="play";$("ready").classList.remove("show");render()}
   if(cur().bot)botMove();else if(mode==="pass"&&G.turn===1)handOff();
+}
+// timed games: both players say they're ready, then 3-2-1
+function showReady(){
+  if(!G)return;
+  const me=G.P[viewer()],opp=G.P[viewer()^1],c=G.count||0;
+  $("readyT").textContent=c?String(c):"Ready?";$("readyT").classList.toggle("bigcount",!!c);
+  $("readyB").innerHTML=c?`<p>Game starts in…</p>`:`<p>This is a timed game: ${esc(TIMES[bank?"bank":String(timer)]||"")}. The clock starts as soon as you're both ready.</p>
+    <p><b>${esc(G.P[G.turn].name)}</b> goes first.</p>
+    ${mode==="pass"?"":`<ul class="terms">${[me,opp].map((p,i)=>`<li>${esc(p.name)}: ${G.ready[i===0?viewer():viewer()^1]?"ready ✓":"not yet…"}</li>`).join("")}</ul>`}`;
+  const btn=$("readyBtn");btn.hidden=!!c||G.ready[viewer()];
+  closeAll();$("ready").classList.add("show");
+}
+function imReady(){
+  if(!G||G.phase!=="ready")return;
+  if(NET==="guest"){G.ready[0]=true;send({t:"ready"});return showReady()}
+  G.ready[0]=true;if(mode==="pass")G.ready[1]=true;
+  checkReady();
+}
+function checkReady(){
+  render();showReady();
+  if(!(G.ready[0]&&G.ready[1])||G.count)return;
+  G.count=3;const g=G.gid;render();showReady();
+  const t=setInterval(()=>{if(!G||G.gid!==g){clearInterval(t);return}
+    G.count--;if(G.count>0){render();showReady()}else{clearInterval(t);G.count=0;begin(false)}},1000);
 }
 function setMsg(h){$("msg").classList.remove("bad");$("msg").innerHTML=h}
 function closeAll(){document.querySelectorAll(".ov").forEach(o=>o.classList.remove("show"))}
@@ -310,33 +348,47 @@ function timeout(){
   render();if(cur().bot)botMove();
 }
 
-// ---------- entry row (typed letters + locked greens) ----------
-function clr(){if(G){G.typed="";G.cons=[];G.stack=[]}}
+// ---------- entry row: letters sit in their squares; locked greens fill theirs ----------
+// G.arr[i] is a typed letter, "·" (a green square already passed over), or null
+function clr(){if(G)G.arr=[null,null,null,null,null]}
 function greensFor(slot){return SLOTS[slot].map(([r,c])=>G.known[r+","+c]||"")}
-function entry(){
-  const gr=greensFor(G.sel),t=G.typed;
-  if(ME.lock){
-    const free=[0,1,2,3,4].filter(i=>!gr[i]);let j=0;
-    return [0,1,2,3,4].map(i=>gr[i]?{ch:gr[i],k:"lock"}:{ch:t[free.indexOf(i)]||"",k:t[free.indexOf(i)]?"f":""});
-  }
-  return [0,1,2,3,4].map(i=>{const ch=t[i]||"";return {ch,k:ch?(gr[i]&&gr[i]!==ch?"bad":"f"):""}});
+const isL=x=>x&&x!=="·";
+function reconcile(){
+  if(!G)return;if(!G.arr)clr();if(!ME.lock)return;
+  const gr=greensFor(G.sel);let lost=[];
+  gr.forEach((g,i)=>{if(g&&isL(G.arr[i])){if(G.arr[i]!==g)lost.push(G.arr[i].toUpperCase());G.arr[i]="·"}});
+  if(lost.length)setTimeout(()=>shake(`A new green took your ${lost.join(", ")}: retype ${lost.length>1?"them":"it"}`),0);
 }
-function maxTyped(){return ME.lock?greensFor(G.sel).filter(x=>!x).length:5}
+function entry(){
+  const gr=greensFor(G.sel),a=G.arr||[];
+  return [0,1,2,3,4].map(i=>{
+    if(ME.lock&&gr[i])return {ch:gr[i],k:"lock"};
+    const ch=isL(a[i])?a[i]:"";return {ch,k:ch?(gr[i]&&gr[i]!==ch?"bad":"f"):""};
+  });
+}
 function word(){const e=entry();return e.every(x=>x.ch)?e.map(x=>x.ch).join(""):null}
-function trimTyped(){if(G&&G.typed.length>maxTyped()){G.typed=G.typed.slice(0,maxTyped());G.stack=[]}}
+function typeLetter(k){
+  const a=G.arr,gr=greensFor(G.sel);let c=0;for(let i=4;i>=0;i--)if(a[i]){c=i+1;break}
+  if(ME.lock)while(c<5&&gr[c]){a[c]="·";if(gr[c]===k)return;c++}   // typing the whole word works: a matching green letter is absorbed
+  if(c<5)a[c]=k;
+}
+function delLetter(){const a=G.arr,last=()=>{for(let i=4;i>=0;i--)if(a[i])return i;return -1};
+  let i=last();if(i<0)return;a[i]=null;while((i=last())>=0&&a[i]==="·")a[i]=null}
 
 // ---------- render ----------
 function render(){
   if(!G)return;
   const v=G.P[viewer()];
   if(G.solved[G.sel]!==undefined){const f=IDS.find(s=>G.solved[s]===undefined);if(f&&f!==G.sel){G.sel=f;clr()}}
-  trimTyped();
+  reconcile();
   // scores
-  $("score").innerHTML=G.P.map((p,i)=>`<div class="pl ${i===G.turn&&G.phase!=="over"?"on":""}" style="--c:${p.c}"><span>${esc(p.name)} ${bank&&!p.bot&&i!==G.turn?`<span class="clock">${fmt(Math.max(0,p.bank))}</span>`:""}</span><b>${p.pts}</b></div>`).join("");
+  const pill=(p,i)=>`<div class="pl ${i===G.turn&&(G.phase==="play"||G.phase==="bonus")?"on":""}" style="--c:${p.c}"><span>${esc(p.name)}<span class="pips">${[0,1,2].map(n=>`<i class="${p.pts>n?"on":""}"></i>`).join("")}</span>${bank&&!p.bot&&i!==G.turn?`<span class="clock">${fmt(Math.max(0,p.bank))}</span>`:""}</span><b>${p.pts}</b></div>`;
+  $("score").innerHTML=pill(G.P[0],0)+`<div class="goal" title="First to solve three words wins">First to<b>3</b></div>`+pill(G.P[1],1);
   // turn bar
   const tb=$("turnbar"),mine=myTurn()||(G.turn===viewer()&&mode!=="pass"&&!cur().bot&&!cur().remote&&G.phase!=="over"&&!G.away);
   let label;
   if(G.phase==="over")label="Game over";
+  else if(G.phase==="ready")label=G.count?`Starting in ${G.count}…`:"Get ready…";
   else if(G.away)label=NET==="guest"?"Reconnecting…":`Waiting for ${esc(G.P[1].name)} to reconnect…`;
   else if(mode==="pass")label=`${esc(cur().name)}'s turn`;
   else if(G.turn===viewer())label="Your turn";
@@ -390,17 +442,8 @@ function nextSlot(d){const open=IDS.filter(s=>G.solved[s]===undefined);if(!open.
 function key(k){
   if(!G||G.phase==="over"||(busy&&!thinking)||G.solved[G.sel]!==undefined||G.pending)return;
   if(k==="enter")return submit();
-  if(k==="del"){const st=G.stack||[];if(st.length){const x=st.pop();G.typed=x.t;G.cons=x.c}else G.typed=G.typed.slice(0,-1)}
-  else if(/^[a-z]$/.test(k)){
-    G.stack=G.stack||[];G.cons=G.cons||[];const snap={t:G.typed,c:G.cons.slice()};
-    if(ME.lock){
-      // typing the whole word works too: a letter that matches the next locked green is absorbed
-      const gr=greensFor(G.sel),free=[0,1,2,3,4].filter(i=>!gr[i]),nf=free[G.typed.length]??5;
-      const lk=[0,1,2,3,4].find(i=>gr[i]&&i<nf&&!G.cons.includes(i));
-      if(lk!==undefined&&gr[lk]===k){G.cons.push(lk);G.stack.push(snap)}
-      else if(G.typed.length<free.length){[0,1,2,3,4].forEach(i=>{if(gr[i]&&i<nf&&!G.cons.includes(i))G.cons.push(i)});G.typed+=k;G.stack.push(snap)}
-    }else if(G.typed.length<5){G.typed+=k;G.stack.push(snap)}
-    G.showLast=null}
+  if(k==="del")delLetter();
+  else if(/^[a-z]$/.test(k)){typeLetter(k);G.showLast=null}
   render();
 }
 function shake(t){const i=$("input");i.classList.remove("shake");void i.offsetWidth;i.classList.add("shake");
@@ -596,6 +639,7 @@ function onGuestConn(c){
 function onHostData(d){
   if(!G)return;
   if(d.t==="hello"){G.away=false;render();return}
+  if(d.t==="ready"&&G.phase==="ready"){G.ready[1]=true;return checkReady()}
   if(d.t==="guess"){const w=String(d.w||"").toLowerCase();
     if(G.turn===1&&!busy&&(G.phase==="play"||G.phase==="bonus")&&IDS.includes(d.slot)&&G.solved[d.slot]===undefined&&/^[a-z]{5}$/.test(w)&&DICT.has(w))play(d.slot,w);else sendView()}
   else if(d.t==="keep"&&G.phase==="won")keepGoing();
@@ -606,7 +650,7 @@ function sendView(){
   if(!conn||!G)return;
   const sw=v=>v===undefined?null:v^1,over=G.phase==="over",[a,b]=G.P;
   const solved={};for(const s in G.solved)solved[s]=G.solved[s]^1;
-  send({t:"view",gid:G.gid,spell,timer,bank,flag:!!G.flag,memory,left:tick?left:null,turn:G.turn^1,known:G.known,solved,winner:sw(G.winner),phase:G.phase,
+  send({t:"view",gid:G.gid,spell,timer,bank,flag:!!G.flag,memory,left:tick?left:null,turn:G.turn^1,known:G.known,solved,winner:sw(G.winner),phase:G.phase,ready:[!!G.ready&&G.ready[1],!!G.ready&&G.ready[0]],count:G.count||0,
     msg:$("msg").classList.contains("bad")?"":$("msg").textContent,fresh:G.sent||[],ans:over?G.ans:null,
     P:[{name:b.name,pts:b.pts,h:b.h,bank:b.bank},{name:a.name,pts:a.pts,h:over?a.h:null,bank:a.bank}]});
 }
@@ -664,11 +708,11 @@ const okH=h=>{const o=EMPTY();if(h&&typeof h==="object")for(const s of IDS)if(Ar
 function onView(v){
   if(v.t!=="view")return;
   $("wait").classList.remove("show");
-  if(!G||G.gid!==v.gid){setDialect(v.spell==="us"?"us":"uk");G={gid:v.gid,sel:"A1",typed:"",fresh:[]};prevPhase="";lastTurnKey="";$("end").classList.remove("show");$("giveBtn").hidden=true}
+  if(!G||G.gid!==v.gid){setDialect(v.spell==="us"?"us":"uk");G={gid:v.gid,sel:"A1",arr:[null,null,null,null,null],fresh:[]};prevPhase="";lastTurnKey="";$("end").classList.remove("show");$("giveBtn").hidden=true}
   const known={};for(const k in v.known||{})if(/^[0-4],[0-4]$/.test(k)&&/^[a-z]$/.test(v.known[k]))known[k]=v.known[k];
   const solved={};for(const s of IDS)if(v.solved&&(v.solved[s]===0||v.solved[s]===1))solved[s]=v.solved[s];
   const P=Array.isArray(v.P)&&v.P.length===2?v.P:[{},{}];
-  Object.assign(G,{known,solved,turn:v.turn===0?0:1,winner:v.winner===0||v.winner===1?v.winner:undefined,phase:["play","won","bonus","over"].includes(v.phase)?v.phase:"play",
+  Object.assign(G,{known,solved,turn:v.turn===0?0:1,winner:v.winner===0||v.winner===1?v.winner:undefined,phase:["ready","play","won","bonus","over"].includes(v.phase)?v.phase:"play",ready:Array.isArray(v.ready)?[!!v.ready[0],!!v.ready[1]]:[false,false],count:+v.count||0,
     fresh:(v.fresh||[]).filter(k=>/^[0-4],[0-4]$/.test(k)),ans:v.ans&&typeof v.ans==="object"?v.ans:null,away:false,pending:false,flag:!!v.flag,
     P:[{name:String(P[0].name||"You").slice(0,12),pts:+P[0].pts||0,h:okH(P[0].h),bank:+P[0].bank||0,c:"var(--me)"},{name:String(P[1].name||"Host").slice(0,12),pts:+P[1].pts||0,h:okH(P[1].h),bank:+P[1].bank||0,c:"var(--opp)",remote:true}]});
   timer=+v.timer||0;bank=!!v.bank;memory=!!v.memory;busy=false;
@@ -678,6 +722,7 @@ function onView(v){
   stopClock();if(v.left!=null&&timer){left=+v.left;const p=cur();tick=setInterval(()=>{if(left>0)left--;if(bank)p.bank=left;showClock()},1000)}
   if(v.msg){$("msg").classList.remove("bad");$("msg").textContent=v.msg}
   render();
+  if(G.phase==="ready")showReady();else if(prevPhase==="ready")$("ready").classList.remove("show");
   if(G.phase!==prevPhase){
     if(G.phase==="won")winCard();
     else if(G.phase==="bonus"){$("end").classList.remove("show");$("keepBtn").hidden=true;$("giveBtn").hidden=false;busy=false;render()}
@@ -701,7 +746,8 @@ const seg=(id,fn)=>$(id).addEventListener("click",e=>{const b=e.target.closest("
 function syncSettings(){
   segSet("spellSeg",S.spell);segSet("timeSeg",S.timer);segSet("memSeg",S.memory?1:0);segSet("startSeg",S.starter);
   segSet("lockSeg",ME.lock?1:0);segSet("themeSeg",ME.theme);segSet("buzzSeg",ME.buzz?1:0);
-  $("timeNote").textContent=S.timer==="bank"?"Each player gets 3 minutes for the whole game. It only runs on your turn. Hit zero and you lose.":"";
+  $("timeNote").textContent={"0":"Take as long as you like over each guess.","60":"60 seconds for each guess. Run out and you lose that turn.","20":"20 seconds for each guess: no time to think, just type. Run out and you lose that turn.",bank:"Chess clock: 3 minutes each for the whole game, running only on your own turn. Hit zero and you lose, even if you're ahead."}[S.timer]||"";
+  $("memNote").textContent=S.memory?"Hard mode for your brain: you see each result once, and it vanishes as soon as you start typing again. Only the board's greens stay.":"Your earlier guesses at each word stay listed above the keyboard.";
   const guest=NET==="guest",live=G&&G.phase!=="over";
   ["spellSeg","timeSeg","memSeg","startSeg"].forEach(id=>$(id).classList.toggle("off",guest));
   $("gameNote").textContent=guest?"The host chose these for this game.":live?"Changes apply to your next game.":"In online games, these go out with your invitation.";
@@ -715,7 +761,7 @@ seg("lockSeg",v=>{ME.lock=v==="1";store.set("xwdl-me",ME);if(G){clr();render()}}
 seg("themeSeg",v=>{ME.theme=v;store.set("xwdl-me",ME);themeApply()});
 seg("buzzSeg",v=>{ME.buzz=v==="1";store.set("xwdl-me",ME);if(ME.buzz&&navigator.vibrate)try{navigator.vibrate(60)}catch(e){}});
 let settingsFrom=null;
-function openSettings(){settingsFrom=[...document.querySelectorAll(".ov.show")].map(o=>o.id);closeAll();syncSettings();$("settings").classList.add("show")}
+function openSettings(){if(shown("settings"))return;settingsFrom=[...document.querySelectorAll(".ov.show")].map(o=>o.id);closeAll();syncSettings();$("settings").classList.add("show")}
 $("gearBtn").onclick=openSettings;$("sumBtn").onclick=openSettings;
 $("setDone").onclick=()=>{$("settings").classList.remove("show");(settingsFrom||[]).forEach(id=>$(id).classList.add("show"));settingsFrom=null;syncSettings();if(G)render()};
 
@@ -743,6 +789,7 @@ $("startBtn").onclick=()=>{
   if(mode!=="online"){netClose();applyGame();return start()}
   if(net==="host"){store.del("xwdl-host");hostGame(false)}else joinGame();
 };
+$("readyBtn").onclick=imReady;
 $("handBtn").onclick=()=>{$("hand").classList.remove("show");render()};
 $("newBtn").onclick=()=>{if(G&&G.phase!=="over"&&NET&&!confirmNew())return;netClose();stopClock();busy=false;thinking=false;$("giveBtn").hidden=true;if(NET!=="host")store.del("xwdl-guest");showSetup()};
 function confirmNew(){const b=$("newBtn");if(b.dataset.arm){delete b.dataset.arm;b.textContent="New";store.del("xwdl-host");store.del("xwdl-guest");return true}b.dataset.arm=1;b.textContent="Quit game?";setTimeout(()=>{delete b.dataset.arm;b.textContent="New"},2500);return false}
@@ -775,9 +822,9 @@ const TUT=[
  {t:"The grid",p:"Five hidden words cross each other: three across (A1–A3) and two down (D1, D2). Tap a label or a square to pick which word you're guessing. Try it.",d:demoGrid},
  {t:"Make a guess",p:"Type any real 5-letter word for the word you picked. You get Wordle colours: green is the right letter in the right spot, yellow is in the word somewhere else, grey isn't in it.",d:demoGuess},
  {t:"Your secrets stay secret",p:"Only greens go on the shared board. Your yellows, greys and even the word you guessed stay private. But your greens help your opponent too, so choose wisely.",d:demoPrivate},
- {t:"Taking turns",p:"The bar turns blue and the board lights up when it's your turn. While you wait, you can type your next guess ready to fire, but if their greens clash with it, those letters turn red.",d:demoTurns},
- {t:"Winning",p:"Solve a word to score it. First to three words wins. Afterwards you can keep going to crack the rest for the final tally, or reveal them.",d:demoWin},
- {t:"Make it harder",p:"In settings: per-turn timers, a 3-minute chess clock (run out and you lose, even if you're ahead), and memory mode, where your clues vanish once you start typing.",d:demoHard},
+ {t:"Taking turns",p:"Step through a couple of turns with the button below, at your own pace.",d:demoTurns},
+ {t:"Winning",p:"Solve a word to score it. It's first to three, so the game can end with words still hidden. You can then keep going to crack the rest for the final tally, or reveal them.",d:demoWin},
+ {t:"Want it harder?",p:"Tap the cog in the top right corner. Under Game you can add timed turns, a chess clock or memory mode (each one is explained there). Under Personal you can set up your own screen.",d:demoHard},
 ];
 let tI=0,tDone=null,tTimer=null;
 function openTut(done){tDone=done||null;tI=0;closeAll();$("tut").classList.add("show");tutShow()}
@@ -790,8 +837,7 @@ function tutShow(){
 }
 $("tNext").onclick=()=>{if(tI<TUT.length-1){tI++;tutShow()}else{clearInterval(tTimer);$("tut").classList.remove("show");tDone?tDone():(G?null:showSetup())}};
 $("tBack").onclick=()=>{if(tI>0){tI--;tutShow()}};
-$("tutBtn").onclick=()=>openTut(showSetup);
-$("helpBtn").onclick=()=>openTut(()=>{if(!G)showSetup()});
+$("helpBtn").onclick=()=>{const from=[...document.querySelectorAll(".ov.show")].map(o=>o.id).filter(id=>id!=="tut");if($("tut").classList.contains("show"))return;openTut(()=>{from.length?from.forEach(id=>$(id).classList.add("show")):(G?null:showSetup())})};
 function miniBoard(sel,known){
   known=known||{};let h=`<div></div>`;
   for(let c=0;c<5;c++)h+=c===1?mlab("D1",sel):c===3?mlab("D2",sel):"<div></div>";
@@ -821,15 +867,27 @@ function demoPrivate(el){
   draw();el.onclick=e=>{const b=e.target.closest("[data-v]");if(b){v=b.dataset.v;draw()}};
 }
 function demoTurns(el){
-  el.onclick=null;let mine=true;
-  const draw=()=>{el.innerHTML=`<div class="turnbar dbar ${mine?"mine":""}"><span>${mine?"Your turn":"Finn is guessing…"}</span><span class="clock">${mine?"0:42":""}</span></div>
-    <div class="drow">${[..."stare"].map((c,i)=>`<div class="t in ${!mine&&i===1?"bad":"f"}">${c}</div>`).join("")}</div>
-    <div class="cap">${mine?"Your turn: Enter fires your guess.":"Waiting: typed ahead, but Finn just found an O 2nd. Your T clashes, so it's red."}</div>`};
-  draw();tTimer=setInterval(()=>{mine=!mine;draw()},2200);
+  el.onclick=null;let n=0;
+  const S4=[
+    {bar:["mine","Your turn","0:42"],row:[..."stare"].map(c=>[c,"f"]),cap:"Your turn: the bar is blue and the board is outlined in blue. Press Enter to fire your guess."},
+    {bar:["","Finn is guessing…","0:58"],row:[..."cloth"].map(c=>[c,"f"]),cap:"Now it's Finn's turn. You don't have to wait: type your next guess (CLOTH) so it's ready to go."},
+    {bar:["","Finn is guessing…","0:31"],row:[["c","f"],["l","f"],["a","lock"],["t","f"],["h","f"]],cap:"Finn's guess finds an A in 3rd place. If you lock in greens, the A takes that square and your O is knocked out (a red message says so). With it off, the O would turn red instead."},
+    {bar:["mine","Your turn","0:42"],row:[..."clash"].map((c,i)=>[c,i===2?"lock":"f"]),cap:"Your turn again. A big 'Your turn' flashes up. Fix the word (CLASH) and press Enter."},
+  ];
+  const draw=()=>{const x=S4[n];el.innerHTML=`<div class="turnbar dbar ${x.bar[0]}"><span>${x.bar[1]}</span><span class="clock">${x.bar[2]}</span></div>
+    <div class="drow">${x.row.map(([c,k])=>`<div class="t in ${k}">${c}</div>`).join("")}</div><div class="cap">${x.cap}</div>
+    <button class="dbtn" id="dMore">${n<S4.length-1?`Next moment (${n+1}/${S4.length})`:"Start again"}</button>`;
+    $("dMore").onclick=()=>{n=(n+1)%S4.length;draw()}};
+  draw();
 }
-function demoWin(el){el.onclick=null;el.innerHTML=`<div class="score dbar" style="margin:0"><div class="pl on" style="--c:var(--me)"><span>Zoe</span><b>3</b></div><div class="pl" style="--c:var(--opp)"><span>Finn</span><b>1</b></div></div>
-  ${miniBoard(null,{"0,0":"s","0,1":"l","0,2":"y","0,3":"l","0,4":"y","1,1":"u","2,1":"r","3,1":"i","4,1":"d","2,0":"p","2,2":"i","2,3":"v","2,4":"y"})}<div class="cap">Three words solved: game over. The last two can still be cracked for the tally.</div>`}
-function demoHard(el){el.onclick=null;el.innerHTML=`<ul class="terms dbar" style="margin:0"><li>60 s or 20 s per turn: miss it, lose your turn</li><li>3-minute chess clock: hit zero, lose the game</li><li>Memory mode: clues vanish when you type</li><li>Lock in greens (just for you): greens fill your typing row</li></ul>`}
+function demoWin(el){el.onclick=null;
+  const pips=n=>`<span class="pips">${[0,1,2].map(i=>`<i class="${n>i?"on":""}"></i>`).join("")}</span>`;
+  const K={};[["0","slyly"],["2","privy"],["4","adorn"]].forEach(([r,w])=>[...w].forEach((c,i)=>K[r+","+i]=c));K["1,1"]="u";K["3,1"]="i";
+  el.innerHTML=`<div class="score dbar" style="margin:0"><div class="pl on" style="--c:var(--me)"><span>Zoe${pips(3)}</span><b>3</b></div><div class="goal">First to<b>3</b></div><div class="pl" style="--c:var(--opp)"><span>Finn${pips(1)}</span><b>1</b></div></div>
+  ${miniBoard(null,K)}<div class="cap">Zoe solved A1, A2 and A3, Finn solved D1. Zoe hit three first, so she wins, even though D2 (L?V?R) is still hidden.</div>`}
+function demoHard(el){el.onclick=null;el.innerHTML=`<div class="mockhdr"><b>Crosswordles</b><span class="hb"><span class="ghost">New</span><span class="ghost icon">${$("helpBtn").innerHTML}</span><span class="ghost icon hl">${$("gearBtn").innerHTML}</span></span></div>
+  <div class="cap">↑ The cog, top right</div>
+  <ul class="terms dbar" style="margin:0"><li>Game: timed turns, chess clock, memory mode, spelling, who starts</li><li>Personal: lock in greens, light or dark, buzz on your turn</li></ul>`}
 
 // ================= wiring =================
 $("kb").innerHTML=["qwertyuiop","asdfghjkl","+zxcvbnm-"].map(r=>`<div class="kr">${[...r].map(k=>k==="+"?`<button class="k w" data-k="enter">Enter</button>`:k==="-"?`<button class="k w" data-k="del" aria-label="Delete">⌫</button>`:`<button class="k" data-k="${k}">${k}</button>`).join("")}</div>`).join("");
@@ -849,7 +907,7 @@ $("board").addEventListener("click",e=>{
   select(ss.length>1&&ss[0]===G.sel?ss[1]:ss.includes(G.sel)&&ss.length===1?G.sel:ss[0]);
 });
 // size everything to the real visible screen (older phones get 100vh wrong)
-function vh(){document.documentElement.style.setProperty("--vh",window.innerHeight+"px")}
+function vh(){const r=document.documentElement.style;r.setProperty("--vh",window.innerHeight+"px");r.setProperty("--hdr",Math.ceil(document.querySelector("header").getBoundingClientRect().bottom)+"px")}
 vh();addEventListener("resize",vh);if(window.visualViewport)visualViewport.addEventListener("resize",vh);
 const fit=()=>{const st=$("stage"),w=st.clientWidth,h=st.clientHeight;const cs=Math.max(16,Math.floor(Math.min((w-28-20-12)/5,(h-22-20-12)/5,62)));$("board").style.setProperty("--cs",cs+"px")};
 const fitRO=new ResizeObserver(fit);fitRO.observe($("stage"));
@@ -864,7 +922,7 @@ applyGame();
     if(g&&g.code===j&&Date.now()-g.t<3*3600e3){mode="online";joinGame(j,true)}   // reopened the same link: just rejoin
     else showInvite(j,q.get("from"),q.get("g"));
     $("code").value=j;net="join";segSet("netSeg","join");
-  }else{if(!store.get("xwdl-seen",false)){store.set("xwdl-seen",true);openTut(showSetup)}else showSetup()}
+  }else showSetup();
 }
 }
 </script>
