@@ -52,7 +52,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .msg strong{color:var(--ink)}
 .msg.bad{color:var(--bad);font-weight:700}
 </style>
-<header><h1>CrossWars</h1><span class="hb">
+<header><h1>CrossWars</h1><span class="hb" id="tools">
 <button class="ghost" id="giveBtn" hidden>Reveal</button>
 <button class="ghost" id="newBtn">New</button>
 <button class="ghost icon" id="helpBtn" title="Tutorial" aria-label="Tutorial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a3 3 0 0 1 5.6 1.3c0 2-3 2.5-3 4.3"/><circle cx="12" cy="17.8" r=".6" fill="currentColor"/></svg></button>
@@ -114,8 +114,10 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 </div>
 
 <style>
-.ov{position:fixed;inset:var(--hdr,0px) 0 0 0;background:color-mix(in srgb,var(--bg) 96%,transparent);display:none;place-items:center;padding:16px;z-index:5;overflow:auto}
+.ov{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 96%,transparent);display:none;place-items:center;padding:16px;z-index:5;overflow:auto}
 .ov.show{display:grid}
+.cardtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
+.cardtop h3{margin:0}.cardtop .slot{margin-left:auto;display:flex}
 .card{max-width:420px;width:100%;border:3px solid var(--line);border-radius:14px;padding:18px;background:var(--cell)}
 .card h3{font-size:26px;line-height:1.1;margin:0 0 8px;font-weight:900;text-wrap:balance}
 .card h4{font-size:15px;margin:16px 0 0;font-weight:900;border-top:2px solid var(--key);padding-top:12px}
@@ -146,6 +148,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .resume .go{margin-top:6px;min-height:44px;font-size:16px}
 </style>
 <div class="ov show" id="setup"><div class="card">
+<h3>CrossWar!</h3>
 <div id="resumeBox"></div>
 <p>Five hidden words, crossword-style. Greens are shared; everything else is yours alone. First to solve three wins.</p>
 <label for="n1">Your name</label><input id="n1" placeholder="Your name" maxlength="12" autocomplete="nickname">
@@ -189,7 +192,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <button class="go" id="setDone">Done</button>
 </div></div>
 
-<div class="ov" id="ready"><div class="card" style="text-align:center"><h3 id="readyT">Ready?</h3><div id="readyB"></div><button class="go me" id="readyBtn">I'm ready</button></div></div>
+<div class="ov" id="ready"><div class="card keeptitle" style="text-align:center"><h3 id="readyT">Ready?</h3><div id="readyB"></div><button class="go me" id="readyBtn">I'm ready</button></div></div>
 <div class="ov" id="hand"><div class="card"><h3 id="handT"></h3><p>Pass the device. Tap when only they are looking.</p><button class="go" id="handBtn">I'm ready</button></div></div>
 <div class="ov" id="wait"><div class="card"><h3 id="waitT">Connecting…</h3><div id="waitB"></div><button class="go alt" id="waitX">Cancel</button></div></div>
 <div class="ov" id="end"><div class="card"><h3 id="endT"></h3><div class="rev" id="endR"></div><button class="go" id="keepBtn" hidden>Keep guessing the rest</button><button class="go alt" id="againBtn">Play again</button></div></div>
@@ -693,7 +696,7 @@ function joinGame(c,rejoin){
   const saved=store.get("xwdl-guest",null);
   myToken=saved&&saved.code===joinCode?saved.token:Math.random().toString(36).slice(2,12);
   store.set("xwdl-guest",{code:joinCode,token:myToken,t:Date.now()});
-  netClose();NET="guest";if(!rejoin){G=null;prevPhase=""}
+  netClose();NET="guest";gotView=false;if(!rejoin){G=null;prevPhase=""}
   closeAll();waitCard((rejoin?"Rejoining ":"Joining ")+joinCode+"…","<p>Connecting to the host's phone.</p>");
   rejoinTries=0;wakeTries=0;connectGuest();
 }
@@ -709,8 +712,10 @@ async function connectGuest(){
   else if(peer.open)dial();else try{peer.reconnect()}catch(e){}
 }
 function dial(){
-  const c=peer.connect("xwdl-"+joinCode,{reliable:true});
-  c.on("open",()=>{wire(c,onView);startBeat();rejoinTries=0;send({t:"hello",name:($("n1").value.trim()||"Guest").slice(0,12),token:myToken});
+  const c=peer.connect("xwdl-"+joinCode,{reliable:true,serialization:"json"});
+  c.on("open",()=>{wire(c,onView);startBeat();rejoinTries=0;
+    const hi=()=>send({t:"hello",name:($("n1").value.trim()||"Guest").slice(0,12),token:myToken});hi();
+    let n=0;clearInterval(dial.t);dial.t=setInterval(()=>{if(gotView||conn!==c||++n>15){clearInterval(dial.t);if(!gotView&&n>15)waitCard("No answer","<p>Connected to the host's phone, but it isn't responding. Ask them to check they're on the waiting screen, then try the link again.</p>");return}hi()},2000);
     if(!G)waitCard("Connected","<p>Waiting for the host to deal…</p>")});
   c.on("data",d=>{if(d&&d.t==="full")waitCard("Game in progress","<p>That game already has two players.</p>");
     if(d&&d.t==="expired")waitCard("Invite expired","<p>This invitation has run out. Ask them to send a new one.</p>")});
@@ -722,8 +727,9 @@ function scheduleRejoin(ms){
     connectGuest();scheduleRejoin(Math.min(10000,3000+rejoinTries*500))},ms);
 }
 const okH=h=>{const o=EMPTY();if(h&&typeof h==="object")for(const s of IDS)if(Array.isArray(h[s]))o[s]=h[s].filter(x=>x&&/^[a-z]{5}$/.test(x.w)&&/^[GYX]{5}$/.test(x.fb)).map(x=>({w:x.w,fb:x.fb}));return o};
+let gotView=false;
 function onView(v){
-  if(v.t!=="view")return;
+  if(v.t!=="view")return;gotView=true;
   $("wait").classList.remove("show");
   if(!G||G.gid!==v.gid){setDialect(v.spell==="us"?"us":"uk");G={gid:v.gid,sel:"A1",arr:[null,null,null,null,null],fresh:[]};prevPhase="";lastTurnKey="";$("end").classList.remove("show");$("giveBtn").hidden=true}
   const known={},vis={};for(const k in v.known||{})if(/^[0-4],[0-4]$/.test(k)&&/^[a-z]$/.test(v.known[k])){known[k]=v.known[k];vis[k]={ch:v.known[k],st:["f1","f2"].includes((v.ks||{})[k])?v.ks[k]:""}}
@@ -751,7 +757,7 @@ function declineInvite(c){
   $("invStatus").hidden=false;$("invStatus").className="status";$("invStatus").textContent="Sending your regrets…";
   loadPeer().then(()=>{
     const p=mkPeer();
-    p.on("open",()=>{const k=p.connect("xwdl-"+c,{reliable:true});k.on("open",()=>{k.send({t:"decline",name:($("n1b").value.trim()||"Your opponent").slice(0,12)});
+    p.on("open",()=>{const k=p.connect("xwdl-"+c,{reliable:true,serialization:"json"});k.on("open",()=>{k.send({t:"decline",name:($("n1b").value.trim()||"Your opponent").slice(0,12)});
       $("invStatus").textContent="Polite refusal sent. They'll get over it. Probably.";setTimeout(()=>{try{p.destroy()}catch(e){}},1500)})});
     p.on("error",()=>{$("invStatus").textContent="Couldn't reach them. The invite may have expired, which saves you the awkwardness."});
   }).catch(()=>{$("invStatus").textContent="Couldn't connect to send your regrets."});
@@ -794,11 +800,13 @@ function showSetup(){closeAll();resumeOffers();syncSetup();$("setup").classList.
 function resumeOffers(){
   const h=store.get("xwdl-host",null),g=store.get("xwdl-guest",null),fresh=x=>x&&Date.now()-x.t<3*3600e3;
   let html="";
-  if(fresh(h)&&h.G&&h.G.phase!=="over")html+=`<div class="resume"><p>Unfinished game with ${esc(h.guestName)} (code ${esc(h.code)})</p><button class="go me" id="resH">Reopen it</button></div>`;
-  else if(fresh(g)&&g.code)html+=`<div class="resume"><p>You were playing in game ${esc(g.code)}</p><button class="go me" id="resG">Rejoin</button></div>`;
+  const x=`<button class="ghost" id="resX" style="width:100%;margin-top:6px;min-height:38px">Forget it</button>`;
+  if(fresh(h)&&h.G&&h.G.phase!=="over")html+=`<div class="resume"><p>Unfinished game with ${esc(h.guestName)} (code ${esc(h.code)})</p><button class="go me" id="resH">Reopen it</button>${x}</div>`;
+  else if(fresh(g)&&g.code)html+=`<div class="resume"><p>You were playing in game ${esc(g.code)}</p><button class="go me" id="resG">Rejoin</button>${x}</div>`;
   $("resumeBox").innerHTML=html;
   if($("resH"))$("resH").onclick=()=>{Object.assign(S,h.S);applyGame();starter=h.starter;code=h.code;guestToken=h.guestToken;guestName=h.guestName;mode="online";
     setDialect(spell);G=h.G;G.fresh=[];G.away=true;lastTurnKey="";hostGame(true)};
+  if($("resX"))$("resX").onclick=forgetSaved;
   if($("resG"))$("resG").onclick=()=>{mode="online";joinGame(g.code,true)};
 }
 $("startBtn").onclick=()=>{
@@ -808,7 +816,8 @@ $("startBtn").onclick=()=>{
 };
 $("readyBtn").onclick=imReady;
 $("handBtn").onclick=()=>{$("hand").classList.remove("show");render()};
-$("newBtn").onclick=()=>{if(G&&G.phase!=="over"&&NET&&!confirmNew())return;netClose();stopClock();busy=false;thinking=false;$("giveBtn").hidden=true;if(NET!=="host")store.del("xwdl-guest");showSetup()};
+function forgetSaved(){store.del("xwdl-host");store.del("xwdl-guest");resumeOffers()}
+$("newBtn").onclick=()=>{if(shown("setup")){forgetSaved();return}if(G&&G.phase!=="over"&&NET&&!confirmNew())return;netClose();stopClock();busy=false;thinking=false;$("giveBtn").hidden=true;if(NET!=="host")store.del("xwdl-guest");showSetup()};
 function confirmNew(){const b=$("newBtn");if(b.dataset.arm){delete b.dataset.arm;b.textContent="New";store.del("xwdl-host");store.del("xwdl-guest");return true}b.dataset.arm=1;b.textContent="Quit game?";setTimeout(()=>{delete b.dataset.arm;b.textContent="New"},2500);return false}
 $("againBtn").onclick=()=>{
   if(!$("keepBtn").hidden)return NET==="guest"?send({t:"reveal"}):reveal();
@@ -905,6 +914,20 @@ function demoWin(el){el.onclick=null;
 function demoHard(el){el.onclick=null;el.innerHTML=`<div class="mockhdr"><b>CrossWars</b><span class="hb"><span class="ghost">New</span><span class="ghost icon">${$("helpBtn").innerHTML}</span><span class="ghost icon hl">${$("gearBtn").innerHTML}</span></span></div>
   <div class="cap">↑ The cog, top right</div>
   <ul class="terms dbar" style="margin:0"><li>Game: timed turns, blitz, difficulty (normal, challenging, insane), spelling, who starts</li><li>Personal: lock in greens, light or dark, buzz on your turn</li></ul>`}
+
+// ================= toolbar lives in whichever card is showing =================
+document.querySelectorAll(".ov .card").forEach(card=>{
+  const top=document.createElement("div");top.className="cardtop";
+  const first=card.firstElementChild;if(first&&first.tagName==="H3"&&!card.classList.contains("keeptitle"))top.appendChild(first);
+  const slot=document.createElement("span");slot.className="slot";top.appendChild(slot);card.prepend(top);
+});
+function placeTools(){
+  const open=[...document.querySelectorAll(".ov.show")].pop(),t=$("tools");
+  const dest=open?open.querySelector(".slot"):document.querySelector("header");
+  if(dest&&t.parentNode!==dest)dest.appendChild(t);
+}
+const toolsMO=new MutationObserver(placeTools);document.querySelectorAll(".ov").forEach(o=>toolsMO.observe(o,{attributes:true,attributeFilter:["class"]}));
+placeTools();
 
 // ================= wiring =================
 $("kb").innerHTML=["qwertyuiop","asdfghjkl","+zxcvbnm-"].map(r=>`<div class="kr">${[...r].map(k=>k==="+"?`<button class="k w" data-k="enter">Enter</button>`:k==="-"?`<button class="k w" data-k="del" aria-label="Delete">⌫</button>`:`<button class="k" data-k="${k}">${k}</button>`).join("")}</div>`).join("");
