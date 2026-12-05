@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Crosswordles</title>
+<title>CrossWars</title>
 <meta name="description" content="A head-to-head Wordle-meets-crossword duel. Five hidden words, shared greens, private clues.">
-<meta property="og:title" content="Crosswordles: you've been challenged">
+<meta property="og:title" content="CrossWars: you've been challenged to a duel">
 <meta property="og:description" content="Five hidden words, crossword-style. Greens are shared; everything else is yours alone. First to three wins.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800;900&display=swap" rel="stylesheet">
@@ -43,6 +43,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .turnbar{flex:none;display:flex;justify-content:center;align-items:center;gap:10px;min-height:36px;border-radius:10px;margin:5px 0 2px;font-weight:900;font-size:15px;background:var(--key);color:var(--mute);transition:background .25s,color .25s}
 .turnbar.mine{background:var(--me);color:#fff;font-size:18px;letter-spacing:.03em}
 .turnbar.mine .clock{color:#fff}
+.turnbar.opp{background:var(--opp);color:#fff}.turnbar.opp .clock{color:#fff}
 .turnbar.idle{background:none;border:2px dashed var(--key)}
 .clock{font-variant-numeric:tabular-nums;font-weight:900}
 .clock.low{color:var(--bad)!important}
@@ -51,7 +52,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .msg strong{color:var(--ink)}
 .msg.bad{color:var(--bad);font-weight:700}
 </style>
-<header><h1>Crosswordles</h1><span class="hb">
+<header><h1>CrossWars</h1><span class="hb">
 <button class="ghost" id="giveBtn" hidden>Reveal</button>
 <button class="ghost" id="newBtn">New</button>
 <button class="ghost icon" id="helpBtn" title="Tutorial" aria-label="Tutorial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a3 3 0 0 1 5.6 1.3c0 2-3 2.5-3 4.3"/><circle cx="12" cy="17.8" r=".6" fill="currentColor"/></svg></button>
@@ -63,7 +64,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <style>
 .stage{flex:1 1 0;min-height:110px;display:grid;place-items:center}
 .board{--cs:40px;display:grid;grid-template-columns:28px repeat(5,var(--cs));grid-template-rows:22px repeat(5,var(--cs));gap:4px;margin-left:-16px;padding:6px;border-radius:10px;transition:box-shadow .25s}
-.board.mine{box-shadow:0 0 0 3px var(--me)}
+.board.mine{box-shadow:0 0 0 3px var(--me)}.board.opp{box-shadow:0 0 0 3px var(--opp)}
 .lab{display:grid;place-items:center;font-weight:800;font-size:13px;border-radius:6px;border:none;background:none;min-height:22px;padding:0}
 .lab.sel{background:var(--ink);color:var(--bg)}
 .lab.done{text-decoration:line-through;opacity:.45}
@@ -73,6 +74,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .c.hi{border-color:var(--me);box-shadow:0 0 0 2px var(--me)}
 .c.gr{background:var(--g);border-color:var(--g);color:#fff}
 .c.sv{background:var(--g);border-color:var(--g);color:#fff;filter:saturate(.65)}
+.c.gr.f1{opacity:.6}.c.gr.f2{opacity:.3}
 .c.pop{animation:pop .5s ease}
 @keyframes pop{0%{transform:scale(.6) rotateX(90deg)}100%{transform:none}}
 </style>
@@ -145,7 +147,6 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 </style>
 <div class="ov show" id="setup"><div class="card">
 <div id="resumeBox"></div>
-<h3>CrossWar!</h3>
 <p>Five hidden words, crossword-style. Greens are shared; everything else is yours alone. First to solve three wins.</p>
 <label for="n1">Your name</label><input id="n1" placeholder="Your name" maxlength="12" autocomplete="nickname">
 <label>Opponent</label><div class="seg" id="modeSeg"><button data-v="online">Online</button><button data-v="easy">Easy bot</button><button data-v="hard">Hard bot</button><button data-v="pass">Pass &amp; play</button></div>
@@ -158,14 +159,13 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 </div></div>
 
 <div class="ov" id="invite"><div class="card">
-<h3 id="invT"></h3>
-<p>Crosswordles: five hidden words in a crossword grid. Greens you find are shared; your yellows and greys are yours alone. First to solve three wins.</p>
-<p style="margin:0;color:var(--ink);font-weight:800">The terms of engagement</p>
+<h3>CrossWars!</h3>
+<p id="invT" style="color:var(--ink);font-weight:800;font-size:18px"></p>
 <ul class="terms" id="invTerms"></ul>
 <label for="n1b">Your name</label><input id="n1b" placeholder="Your name" maxlength="12" autocomplete="nickname">
-<button class="go me" id="accBtn">Accept the challenge</button>
-<button class="go alt" id="decBtn">Another time</button>
-<button class="ghost" id="invTut" style="margin-top:12px;width:100%;min-height:40px">How to play first</button>
+<button class="go me" id="accBtn">I accept!</button>
+<button class="go alt" id="decBtn">Not on your nelly!</button>
+<button class="ghost" id="invTut" style="margin-top:12px;width:100%;min-height:40px">What is this? (quick tutorial)</button>
 <div class="status" id="invStatus" hidden></div>
 </div></div>
 
@@ -174,10 +174,10 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <h4 style="border:0;margin:4px 0 0;padding:0">Game</h4>
 <p class="note" id="gameNote">The host's settings are shown to their opponent in the invitation.</p>
 <label>Spelling</label><div class="seg" id="spellSeg"><button data-v="uk">UK / NZ</button><button data-v="us">US</button></div>
-<label>Timer</label><div class="seg" id="timeSeg"><button data-v="0">Relaxed</button><button data-v="60">60 s</button><button data-v="20">20 s</button><button data-v="bank">3 min clock</button></div>
+<label>Timer</label><div class="seg" id="timeSeg"><button data-v="0">Relaxed</button><button data-v="60">60 s</button><button data-v="20">20 s</button><button data-v="bank">Blitz</button></div>
 <p class="note" id="timeNote"></p>
-<label>Clue history</label><div class="seg" id="memSeg"><button data-v="0">Shown</button><button data-v="1">Memory mode</button></div>
-<p class="note" id="memNote"></p>
+<label>Difficulty</label><div class="seg" id="diffSeg"><button data-v="normal">Normal</button><button data-v="challenging">Challenging</button><button data-v="insane">Insane</button></div>
+<p class="note" id="diffNote"></p>
 <label>Who starts</label><div class="seg" id="startSeg"><button data-v="0">Me</button><button data-v="1">Opponent</button></div>
 <h4>Personal</h4>
 <p class="note">Only changes your own screen.</p>
@@ -269,10 +269,12 @@ const slotsAt=(r,c)=>IDS.filter(s=>SLOTS[s].some(([a,b])=>a===r&&b===c));
 const S=Object.assign({spell:"uk",timer:"0",memory:false,starter:1},store.get("xwdl-game",{}));      // game settings (host decides)
 const ME=Object.assign({lock:true,theme:"auto",buzz:true},store.get("xwdl-me",{}));                  // personal settings
 let mode=store.get("xwdl-mode","online"),net="host";
-let spell="uk",timer=0,bank=false,memory=false,starter=1;
-function applyGame(){spell=S.spell;bank=S.timer==="bank";timer=bank?1:+S.timer;memory=!!S.memory;starter=+S.starter}
-const TIMES={"0":"No time limit","60":"60 seconds per turn","20":"20 seconds per turn",bank:"3-minute chess clock: run out and you lose"};
-function describe(s){return [s.spell==="us"?"US spelling":"UK / NZ spelling",TIMES[s.timer]||TIMES["0"],s.memory?"Memory mode: clues vanish after each guess":"Clue history shown"]}
+if(!S.diff)S.diff=S.memory?"challenging":"normal";
+let spell="uk",timer=0,bank=false,memory=false,fade=false,starter=1;
+function applyGame(){spell=S.spell;bank=S.timer==="bank";timer=bank?1:+S.timer;memory=S.diff!=="normal";fade=S.diff==="insane";starter=+S.starter}
+const TIMES={"0":"Off","60":"60 s a turn","20":"20 s a turn",bank:"Chess blitz style (3 minutes each for the whole game)"};
+const DIFFS={normal:"Normal",challenging:"Challenging (your yellows are only visible briefly)",insane:"Insane (challenging, and greens fade after two turns each unless their word is solved)"};
+function describe(s){return [`Spelling: ${s.spell==="us"?"US":"UK"}`,`Timed game: ${TIMES[s.timer]||TIMES["0"]}`,`Difficulty: ${DIFFS[s.diff]||DIFFS.normal}`]}
 function themeApply(){const r=document.documentElement;if(ME.theme==="auto")r.removeAttribute("data-theme");else r.dataset.theme=ME.theme}
 themeApply();
 
@@ -351,7 +353,19 @@ function timeout(){
 // ---------- entry row: letters sit in their squares; locked greens fill theirs ----------
 // G.arr[i] is a typed letter, "·" (a green square already passed over), or null
 function clr(){if(G)G.arr=[null,null,null,null,null]}
-function greensFor(slot){return SLOTS[slot].map(([r,c])=>G.known[r+","+c]||"")}
+// the greens everyone can currently see: in insane mode a green fades out 4 turns after it was found, unless its word is solved
+function seen(){
+  if(!G)return {};if(G.vis)return G.vis;
+  const o={};
+  for(const k in G.known){
+    const [r,c]=k.split(",").map(Number),locked=slotsAt(r,c).some(x=>G.solved[x]!==undefined);
+    if(!fade||locked){o[k]={ch:G.known[k],st:""};continue}
+    const age=(G.tc||0)-((G.kt||{})[k]||0);if(age>=4)continue;
+    o[k]={ch:G.known[k],st:age>=3?"f2":age>=2?"f1":""};
+  }
+  return o;
+}
+function greensFor(slot){const v=seen();return SLOTS[slot].map(([r,c])=>(v[r+","+c]||{}).ch||"")}
 const isL=x=>x&&x!=="·";
 function reconcile(){
   if(!G)return;if(!G.arr)clr();if(!ME.lock)return;
@@ -393,18 +407,19 @@ function render(){
   else if(mode==="pass")label=`${esc(cur().name)}'s turn`;
   else if(G.turn===viewer())label="Your turn";
   else label=`${esc(cur().name)} is ${cur().bot?"thinking":"guessing"}…`;
-  tb.className="turnbar"+(mine&&G.phase!=="over"?" mine":"");
+  const live=(G.phase==="play"||G.phase==="bonus")&&!G.away,tone=!live?"":mode==="pass"?(G.turn===0?"mine":"opp"):mine?"mine":"opp";
+  tb.className="turnbar "+tone;
   tb.innerHTML=`<span>${label}</span>${timer&&!cur().bot&&G.phase==="play"?'<span class="clock" id="clk"></span>':""}`;
-  $("board").classList.toggle("mine",!!mine&&G.phase!=="over");
+  $("board").classList.toggle("mine",tone==="mine");$("board").classList.toggle("opp",tone==="opp");
   // board
-  const sc=SLOTS[G.sel];let h=`<div></div>`;
+  const sc=SLOTS[G.sel],V=seen();let h=`<div></div>`;
   for(let c=0;c<5;c++){const s=c===1?"D1":c===3?"D2":null;h+=s?lab(s):"<div></div>"}
   for(let r=0;r<5;r++){
     const s=["A1",null,"A2",null,"A3"][r];h+=s?lab(s):"<div></div>";
     for(let c=0;c<5;c++){
       if(!(r%2===0||c===1||c===3)){h+=`<div class="c v"></div>`;continue}
-      const k=r+","+c,ch=G.known[k]||"",hi=sc.some(([a,b])=>a===r&&b===c),solved=slotsAt(r,c).some(x=>G.solved[x]!==undefined);
-      h+=`<button class="c o ${ch?(solved?"sv":"gr"):""} ${hi&&!ch?"hi":""} ${G.fresh.includes(k)?"pop":""}" data-r="${r}" data-c="${c}" aria-label="row ${r+1} column ${c+1}">${esc(ch)}</button>`;
+      const k=r+","+c,vv=V[k],ch=vv?vv.ch:"",hi=sc.some(([a,b])=>a===r&&b===c),solved=slotsAt(r,c).some(x=>G.solved[x]!==undefined);
+      h+=`<button class="c o ${ch?(solved?"sv":"gr "+vv.st):""} ${hi&&!ch?"hi":""} ${G.fresh.includes(k)?"pop":""}" data-r="${r}" data-c="${c}" aria-label="row ${r+1} column ${c+1}">${esc(ch)}</button>`;
     }
   }
   $("board").innerHTML=h;G.sent=G.fresh;G.fresh=[];
@@ -459,10 +474,10 @@ function submit(){
 }
 function play(slot,w){
   stopClock();
-  const p=cur(),fb=score(G.ans[slot],w);let news=0;
+  const p=cur(),fb=score(G.ans[slot],w),before=seen();let news=0;G.tc=(G.tc||0)+1;G.kt=G.kt||{};
   p.h[slot].push({w,fb});
   if(!p.bot&&!p.remote){G.showLast=slot;clr()}
-  SLOTS[slot].forEach(([r,c],i)=>{const k=r+","+c;if(fb[i]==="G"&&!G.known[k]){G.known[k]=w[i];G.fresh.push(k);news++}});
+  SLOTS[slot].forEach(([r,c],i)=>{const k=r+","+c;if(fb[i]!=="G")return;G.known[k]=w[i];G.kt[k]=G.tc;if(!before[k]){G.fresh.push(k);news++}});
   let txt=`<strong>${esc(p.name)}</strong> guessed · ${news?news+" new green"+(news>1?"s":""):"no new greens"}`;
   if(G.note){txt=G.note+" · "+txt;G.note=""}
   if(fb==="GGGGG"){G.solved[slot]=G.turn;p.pts++;txt=`<strong>${esc(p.name)}</strong> solved a word!`}
@@ -481,7 +496,8 @@ function handOff(){G.showLast=null;$("handT").textContent=`${cur().name}'s turn`
 // ---------- computer player: uses only the shared board and its own feedback ----------
 function cands(p,slot){
   const sc=SLOTS[slot];
-  return WORDS.filter(w=>sc.every(([r,c],i)=>{const k=G.known[r+","+c];return !k||k===w[i]})&&p.h[slot].every(x=>score(w,x.w)===x.fb&&x.w!==w));
+  const V=seen();
+  return WORDS.filter(w=>sc.every(([r,c],i)=>{const k=(V[r+","+c]||{}).ch;return !k||k===w[i]})&&p.h[slot].every(x=>score(w,x.w)===x.fb&&x.w!==w));
 }
 function botMove(){
   busy=true;thinking=true;render();
@@ -492,7 +508,7 @@ function botMove(){
     let slot,w;
     if(mode==="easy"&&Math.random()<.45){
       slot=pick(open);const sc=SLOTS[slot];
-      w=pick(WORDS.filter(x=>sc.every(([r,c],i)=>{const k=G.known[r+","+c];return !k||k===x[i]})));
+      const V=seen();w=pick(WORDS.filter(x=>sc.every(([r,c],i)=>{const k=(V[r+","+c]||{}).ch;return !k||k===x[i]})));
     }else{
       let best=null;
       for(const s of open){const c=cands(p,s);if(c.length&&(!best||c.length<best.c.length||(c.length===best.c.length&&Math.random()<.5)))best={s,c}}
@@ -577,12 +593,12 @@ document.addEventListener("visibilitychange",()=>{
 
 // ---- host ----
 function inviteLink(){
-  const p=new URLSearchParams({join:code,from:($("n1").value.trim()||"Someone").slice(0,12),g:[S.spell,S.timer,S.memory?1:0,S.starter].join("-"),x:Math.round(inviteExp/1000)});
+  const p=new URLSearchParams({join:code,from:($("n1").value.trim()||"Someone").slice(0,12),g:[S.spell,S.timer,S.diff[0],S.starter].join("-"),x:Math.round(inviteExp/1000)});
   return location.origin+location.pathname+"?"+p;
 }
+const ANON="Someone who wishes to remain anonymous";
 function inviteText(){
-  const n=$("n1").value.trim()||"Someone",who=S.starter==0?`${n} goes first`:"You go first";
-  return `${n} is challenging you to a CrossWar!\n\n${describe(S).join(" · ")} · ${who}\n\nAccept (or chicken out) here:`;
+  return `CrossWars! ${$("n1").value.trim()||ANON} has challenged you to a duel!\n\n${describe(S).join("\n")}\n\nAccept (or not) here:`;
 }
 async function hostGame(resume){
   netClose();NET="host";
@@ -607,12 +623,12 @@ function showInviteWait(status){
     <button class="go me" id="shareL">Send invite</button><button class="go alt" id="copyL" style="margin-top:8px">Copy link</button>
     <p class="note" style="margin-top:10px">${describe(S).map(esc).join(" · ")}</p><div class="status${status?" no":""}" id="hostStatus">${status||"Nobody's taken the bait yet…"}</div>
     <p class="note" id="expNote"></p>${window.Notification&&Notification.permission==="default"?'<button class="ghost" id="notifyBtn" style="width:100%;min-height:40px;margin-top:6px">Alert me when they accept</button>':""}`);
-  const tickExp=()=>{const m=Math.max(0,Math.ceil((inviteExp-Date.now())/60000));const n=$("expNote");if(n)n.textContent=`Invite expires in ${m} min. Keep this page open, or come back to it, to let them in.`};
+  const tickExp=()=>{const m=Math.max(0,Math.ceil((inviteExp-Date.now())/60000));const n=$("expNote");if(n)n.textContent=`Invite expires in ${m} min. Stay on this screen until they join: phones pause web pages when you switch apps, and then nobody can get in.`};
   tickExp();clearInterval(expT);expT=setInterval(()=>{if(G||NET!=="host"){clearInterval(expT);return}tickExp();if(Date.now()>inviteExp){clearInterval(expT);try{peer&&peer.destroy()}catch(e){}NET=null;
     waitCard("Invite expired","<p>Nobody accepted within "+INVITE_MIN+" minutes. Create a new game to send a fresh invite.</p>")}},15000);
   if($("notifyBtn"))$("notifyBtn").onclick=async()=>{try{const r=await Notification.requestPermission();$("notifyBtn").textContent=r==="granted"?"You'll get an alert":"Alerts blocked: we'll flash the tab title instead"}catch(e){}};
   $("shareL").onclick=async()=>{
-    const data={title:"Crosswordles challenge",text:inviteText(),url:link};
+    const data={title:"CrossWars challenge",text:inviteText(),url:link};
     if(navigator.share){try{await navigator.share(data);$("hostStatus").textContent="Invite sent. Waiting for them to open it…"}catch(e){}}
     else{try{await navigator.clipboard.writeText(data.text+" "+link);$("shareL").textContent="Invite copied: paste it into a message"}catch(e){$("shareL").textContent="Couldn't copy: use the link below"}}
   };
@@ -650,7 +666,8 @@ function sendView(){
   if(!conn||!G)return;
   const sw=v=>v===undefined?null:v^1,over=G.phase==="over",[a,b]=G.P;
   const solved={};for(const s in G.solved)solved[s]=G.solved[s]^1;
-  send({t:"view",gid:G.gid,spell,timer,bank,flag:!!G.flag,memory,left:tick?left:null,turn:G.turn^1,known:G.known,solved,winner:sw(G.winner),phase:G.phase,ready:[!!G.ready&&G.ready[1],!!G.ready&&G.ready[0]],count:G.count||0,
+  const V=seen(),kn={},ks={};for(const k in V){kn[k]=V[k].ch;ks[k]=V[k].st}
+  send({t:"view",gid:G.gid,spell,timer,bank,flag:!!G.flag,memory,fade,left:tick?left:null,turn:G.turn^1,known:kn,ks,solved,winner:sw(G.winner),phase:G.phase,ready:[!!G.ready&&G.ready[1],!!G.ready&&G.ready[0]],count:G.count||0,
     msg:$("msg").classList.contains("bad")?"":$("msg").textContent,fresh:G.sent||[],ans:over?G.ans:null,
     P:[{name:b.name,pts:b.pts,h:b.h,bank:b.bank},{name:a.name,pts:a.pts,h:over?a.h:null,bank:a.bank}]});
 }
@@ -701,21 +718,21 @@ function dial(){
 function scheduleRejoin(ms){
   clearTimeout(rejoinT);if(NET!=="guest")return;
   rejoinT=setTimeout(()=>{if(conn&&conn.open)return;
-    if(++rejoinTries>40){setMsg("Couldn't reconnect. Is the host's phone still in the game?");return}
-    connectGuest();scheduleRejoin(4000)},ms);
+    if(++rejoinTries===15)setMsg("Still trying to reach the host. If they've switched apps, it'll reconnect when they come back.");
+    connectGuest();scheduleRejoin(Math.min(10000,3000+rejoinTries*500))},ms);
 }
 const okH=h=>{const o=EMPTY();if(h&&typeof h==="object")for(const s of IDS)if(Array.isArray(h[s]))o[s]=h[s].filter(x=>x&&/^[a-z]{5}$/.test(x.w)&&/^[GYX]{5}$/.test(x.fb)).map(x=>({w:x.w,fb:x.fb}));return o};
 function onView(v){
   if(v.t!=="view")return;
   $("wait").classList.remove("show");
   if(!G||G.gid!==v.gid){setDialect(v.spell==="us"?"us":"uk");G={gid:v.gid,sel:"A1",arr:[null,null,null,null,null],fresh:[]};prevPhase="";lastTurnKey="";$("end").classList.remove("show");$("giveBtn").hidden=true}
-  const known={};for(const k in v.known||{})if(/^[0-4],[0-4]$/.test(k)&&/^[a-z]$/.test(v.known[k]))known[k]=v.known[k];
+  const known={},vis={};for(const k in v.known||{})if(/^[0-4],[0-4]$/.test(k)&&/^[a-z]$/.test(v.known[k])){known[k]=v.known[k];vis[k]={ch:v.known[k],st:["f1","f2"].includes((v.ks||{})[k])?v.ks[k]:""}}
   const solved={};for(const s of IDS)if(v.solved&&(v.solved[s]===0||v.solved[s]===1))solved[s]=v.solved[s];
   const P=Array.isArray(v.P)&&v.P.length===2?v.P:[{},{}];
   Object.assign(G,{known,solved,turn:v.turn===0?0:1,winner:v.winner===0||v.winner===1?v.winner:undefined,phase:["ready","play","won","bonus","over"].includes(v.phase)?v.phase:"play",ready:Array.isArray(v.ready)?[!!v.ready[0],!!v.ready[1]]:[false,false],count:+v.count||0,
-    fresh:(v.fresh||[]).filter(k=>/^[0-4],[0-4]$/.test(k)),ans:v.ans&&typeof v.ans==="object"?v.ans:null,away:false,pending:false,flag:!!v.flag,
+    fresh:(v.fresh||[]).filter(k=>/^[0-4],[0-4]$/.test(k)),ans:v.ans&&typeof v.ans==="object"?v.ans:null,away:false,pending:false,flag:!!v.flag,vis,
     P:[{name:String(P[0].name||"You").slice(0,12),pts:+P[0].pts||0,h:okH(P[0].h),bank:+P[0].bank||0,c:"var(--me)"},{name:String(P[1].name||"Host").slice(0,12),pts:+P[1].pts||0,h:okH(P[1].h),bank:+P[1].bank||0,c:"var(--opp)",remote:true}]});
-  timer=+v.timer||0;bank=!!v.bank;memory=!!v.memory;busy=false;
+  timer=+v.timer||0;bank=!!v.bank;memory=!!v.memory;fade=!!v.fade;busy=false;
   const cnt=o=>IDS.reduce((n,s)=>n+o[s].length,0);
   if(G.prevH&&cnt(G.P[0].h)>cnt(G.prevH))G.showLast=IDS.find(s=>G.P[0].h[s].length>G.prevH[s].length)||null;
   G.prevH=G.P[0].h;
@@ -735,7 +752,7 @@ function declineInvite(c){
   loadPeer().then(()=>{
     const p=mkPeer();
     p.on("open",()=>{const k=p.connect("xwdl-"+c,{reliable:true});k.on("open",()=>{k.send({t:"decline",name:($("n1b").value.trim()||"Your opponent").slice(0,12)});
-      $("invStatus").textContent="Regrets sent. They'll get over it. Probably.";setTimeout(()=>{try{p.destroy()}catch(e){}},1500)})});
+      $("invStatus").textContent="Polite refusal sent. They'll get over it. Probably.";setTimeout(()=>{try{p.destroy()}catch(e){}},1500)})});
     p.on("error",()=>{$("invStatus").textContent="Couldn't reach them. The invite may have expired, which saves you the awkwardness."});
   }).catch(()=>{$("invStatus").textContent="Couldn't connect to send your regrets."});
 }
@@ -744,18 +761,18 @@ function declineInvite(c){
 function segSet(id,v){[...$(id).children].forEach(x=>x.classList.toggle("on",x.dataset.v===String(v)))}
 const seg=(id,fn)=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b||$(id).classList.contains("off"))return;segSet(id,b.dataset.v);fn(b.dataset.v)});
 function syncSettings(){
-  segSet("spellSeg",S.spell);segSet("timeSeg",S.timer);segSet("memSeg",S.memory?1:0);segSet("startSeg",S.starter);
+  segSet("spellSeg",S.spell);segSet("timeSeg",S.timer);segSet("diffSeg",S.diff);segSet("startSeg",S.starter);
   segSet("lockSeg",ME.lock?1:0);segSet("themeSeg",ME.theme);segSet("buzzSeg",ME.buzz?1:0);
   $("timeNote").textContent={"0":"Take as long as you like over each guess.","60":"60 seconds for each guess. Run out and you lose that turn.","20":"20 seconds for each guess: no time to think, just type. Run out and you lose that turn.",bank:"Chess clock: 3 minutes each for the whole game, running only on your own turn. Hit zero and you lose, even if you're ahead."}[S.timer]||"";
-  $("memNote").textContent=S.memory?"Hard mode for your brain: you see each result once, and it vanishes as soon as you start typing again. Only the board's greens stay.":"Your earlier guesses at each word stay listed above the keyboard.";
+  $("diffNote").textContent={normal:"Your earlier guesses at each word stay listed above the keyboard.",challenging:"You see each result once, and it vanishes as soon as you start typing again. Only the board's greens stay.",insane:"Challenging, plus greens on the board fade away after two more turns each, unless their word gets solved. Find a green again to refresh it."}[S.diff];
   const guest=NET==="guest",live=G&&G.phase!=="over";
-  ["spellSeg","timeSeg","memSeg","startSeg"].forEach(id=>$(id).classList.toggle("off",guest));
+  ["spellSeg","timeSeg","diffSeg","startSeg"].forEach(id=>$(id).classList.toggle("off",guest));
   $("gameNote").textContent=guest?"The host chose these for this game.":live?"Changes apply to your next game.":"In online games, these go out with your invitation.";
-  $("sumTxt").textContent=describe(S).slice(0,3).map(x=>x.split(":")[0]).join(" · ")+" · "+(S.starter==0?"You start":"They start");
+  $("sumTxt").textContent=[S.spell==="us"?"US":"UK",S.timer==="0"?"No timer":S.timer==="bank"?"Blitz":S.timer+" s turns",{normal:"Normal",challenging:"Challenging",insane:"Insane"}[S.diff],S.starter==0?"You start":"They start"].join(" · ");
 }
 seg("spellSeg",v=>{S.spell=v;store.set("xwdl-game",S);syncSettings()});
 seg("timeSeg",v=>{S.timer=v;store.set("xwdl-game",S);syncSettings()});
-seg("memSeg",v=>{S.memory=v==="1";store.set("xwdl-game",S);syncSettings()});
+seg("diffSeg",v=>{S.diff=v;delete S.memory;store.set("xwdl-game",S);syncSettings()});
 seg("startSeg",v=>{S.starter=+v;store.set("xwdl-game",S);syncSettings()});
 seg("lockSeg",v=>{ME.lock=v==="1";store.set("xwdl-me",ME);if(G){clr();render()}});
 seg("themeSeg",v=>{ME.theme=v;store.set("xwdl-me",ME);themeApply()});
@@ -804,10 +821,10 @@ $("giveBtn").onclick=()=>NET==="guest"?send({t:"reveal"}):reveal();
 // invitation landing page
 function showInvite(c,from,g){
   const [sp,tm,mem,st]=(g||"").split("-");
-  const s={spell:sp==="us"?"us":"uk",timer:TIMES[tm]?tm:"0",memory:mem==="1"};
-  const host=(from||"Someone").slice(0,12),exp=+new URLSearchParams(location.search).get("x")*1000,expired=exp&&Date.now()>exp;
-  $("invT").textContent=`${host} is challenging you to a CrossWar`;
-  const terms=describe(s).concat(st==="0"?`${host} goes first`:st==="1"?"You go first":[]);
+  const s={spell:sp==="us"?"us":"uk",timer:TIMES[tm]?tm:"0",diff:{n:"normal",c:"challenging",i:"insane","1":"challenging"}[mem]||"normal"};
+  const host=(from||"").trim().slice(0,12)||ANON,exp=+new URLSearchParams(location.search).get("x")*1000,expired=exp&&Date.now()>exp;
+  $("invT").textContent=`${host} has challenged you to a duel!`;
+  const terms=describe(s);
   $("invTerms").innerHTML=terms.map(t=>`<li>${esc(t)}</li>`).join("");
   $("n1b").value=$("n1").value;
   $("accBtn").onclick=()=>{$("n1").value=$("n1b").value.trim();store.set("xwdl-name",$("n1").value);mode="online";joinGame(c)};
@@ -822,9 +839,9 @@ const TUT=[
  {t:"The grid",p:"Five hidden words cross each other: three across (A1–A3) and two down (D1, D2). Tap a label or a square to pick which word you're guessing. Try it.",d:demoGrid},
  {t:"Make a guess",p:"Type any real 5-letter word for the word you picked. You get Wordle colours: green is the right letter in the right spot, yellow is in the word somewhere else, grey isn't in it.",d:demoGuess},
  {t:"Your secrets stay secret",p:"Only greens go on the shared board. Your yellows, greys and even the word you guessed stay private. But your greens help your opponent too, so choose wisely.",d:demoPrivate},
- {t:"Taking turns",p:"Step through a couple of turns with the button below, at your own pace.",d:demoTurns},
+ {t:"Taking turns",p:"Blue means it's your turn; red means it's theirs. Step through a couple of turns with the button below, at your own pace.",d:demoTurns},
  {t:"Winning",p:"Solve a word to score it. It's first to three, so the game can end with words still hidden. You can then keep going to crack the rest for the final tally, or reveal them.",d:demoWin},
- {t:"Want it harder?",p:"Tap the cog in the top right corner. Under Game you can add timed turns, a chess clock or memory mode (each one is explained there). Under Personal you can set up your own screen.",d:demoHard},
+ {t:"Want it harder?",p:"Tap the cog in the top right corner. Under Game you can add timed turns, blitz, or a harder difficulty (each one is explained there). Under Personal you can set up your own screen.",d:demoHard},
 ];
 let tI=0,tDone=null,tTimer=null;
 function openTut(done){tDone=done||null;tI=0;closeAll();$("tut").classList.add("show");tutShow()}
@@ -870,8 +887,8 @@ function demoTurns(el){
   el.onclick=null;let n=0;
   const S4=[
     {bar:["mine","Your turn","0:42"],row:[..."stare"].map(c=>[c,"f"]),cap:"Your turn: the bar is blue and the board is outlined in blue. Press Enter to fire your guess."},
-    {bar:["","Finn is guessing…","0:58"],row:[..."cloth"].map(c=>[c,"f"]),cap:"Now it's Finn's turn. You don't have to wait: type your next guess (CLOTH) so it's ready to go."},
-    {bar:["","Finn is guessing…","0:31"],row:[["c","f"],["l","f"],["a","lock"],["t","f"],["h","f"]],cap:"Finn's guess finds an A in 3rd place. If you lock in greens, the A takes that square and your O is knocked out (a red message says so). With it off, the O would turn red instead."},
+    {bar:["opp","Finn is guessing…","0:58"],row:[..."cloth"].map(c=>[c,"f"]),cap:"Now it's Finn's turn: the bar goes red. You don't have to wait: type your next guess (CLOTH) so it's ready to go."},
+    {bar:["opp","Finn is guessing…","0:31"],row:[["c","f"],["l","f"],["a","lock"],["t","f"],["h","f"]],cap:"Finn's guess finds an A in 3rd place. If you lock in greens, the A takes that square and your O is knocked out (a red message says so). With it off, the O would turn red instead."},
     {bar:["mine","Your turn","0:42"],row:[..."clash"].map((c,i)=>[c,i===2?"lock":"f"]),cap:"Your turn again. A big 'Your turn' flashes up. Fix the word (CLASH) and press Enter."},
   ];
   const draw=()=>{const x=S4[n];el.innerHTML=`<div class="turnbar dbar ${x.bar[0]}"><span>${x.bar[1]}</span><span class="clock">${x.bar[2]}</span></div>
@@ -885,9 +902,9 @@ function demoWin(el){el.onclick=null;
   const K={};[["0","slyly"],["2","privy"],["4","adorn"]].forEach(([r,w])=>[...w].forEach((c,i)=>K[r+","+i]=c));K["1,1"]="u";K["3,1"]="i";
   el.innerHTML=`<div class="score dbar" style="margin:0"><div class="pl on" style="--c:var(--me)"><span>Zoe${pips(3)}</span><b>3</b></div><div class="goal">First to<b>3</b></div><div class="pl" style="--c:var(--opp)"><span>Finn${pips(1)}</span><b>1</b></div></div>
   ${miniBoard(null,K)}<div class="cap">Zoe solved A1, A2 and A3, Finn solved D1. Zoe hit three first, so she wins, even though D2 (L?V?R) is still hidden.</div>`}
-function demoHard(el){el.onclick=null;el.innerHTML=`<div class="mockhdr"><b>Crosswordles</b><span class="hb"><span class="ghost">New</span><span class="ghost icon">${$("helpBtn").innerHTML}</span><span class="ghost icon hl">${$("gearBtn").innerHTML}</span></span></div>
+function demoHard(el){el.onclick=null;el.innerHTML=`<div class="mockhdr"><b>CrossWars</b><span class="hb"><span class="ghost">New</span><span class="ghost icon">${$("helpBtn").innerHTML}</span><span class="ghost icon hl">${$("gearBtn").innerHTML}</span></span></div>
   <div class="cap">↑ The cog, top right</div>
-  <ul class="terms dbar" style="margin:0"><li>Game: timed turns, chess clock, memory mode, spelling, who starts</li><li>Personal: lock in greens, light or dark, buzz on your turn</li></ul>`}
+  <ul class="terms dbar" style="margin:0"><li>Game: timed turns, blitz, difficulty (normal, challenging, insane), spelling, who starts</li><li>Personal: lock in greens, light or dark, buzz on your turn</li></ul>`}
 
 // ================= wiring =================
 $("kb").innerHTML=["qwertyuiop","asdfghjkl","+zxcvbnm-"].map(r=>`<div class="kr">${[...r].map(k=>k==="+"?`<button class="k w" data-k="enter">Enter</button>`:k==="-"?`<button class="k w" data-k="del" aria-label="Delete">⌫</button>`:`<button class="k" data-k="${k}">${k}</button>`).join("")}</div>`).join("");
