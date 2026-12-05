@@ -68,8 +68,15 @@ if (st.phase === "won") { say(F2, { t: "keep" }); assert.equal(saved.phase, "bon
 assert.equal(saved.phase, "over"); hv = H.last("view"); assert.ok(hv.ans && hv.ans.A1 === ans.A1); assert.ok(hv.P[1].h, "all guesses revealed at the end");
 assert.equal(alarmAt, null, "no clock after the game");
 
+// --- settings proposal between games ---
+say(F2, { t: "propose", s: "us-bank-i-0" }); assert.equal(H.last("view").proposal.mine, false); assert.equal(F2.last("view").proposal.mine, true);
+say(F2, { t: "answer", ok: true }); assert.ok(saved.proposal, "proposer can't accept their own");
+say(H, { t: "answer", ok: false }); assert.equal(saved.settings.diff, "insane", "declined: unchanged"); assert.equal(F2.last("view").answer.ok, false);
+say(H, { t: "propose", s: "us-20-c-0" }); say(F2, { t: "answer", ok: true });
+assert.equal(saved.settings.spell, "us"); assert.equal(saved.settings.timer, "20"); assert.equal(saved.settings.diff, "challenging"); assert.equal(saved.settings.starter, 0, "starter untouched");
+assert.equal(H.last("view").answer.ok, true);
 // --- rematch alternates the starter ---
-say(F2, { t: "again" }); assert.equal(saved.game.starter, 1); assert.equal(H.last("view").phase, "ready");
+say(F2, { t: "again" }); assert.equal(saved.game.starter, 1); assert.equal(H.last("view").phase, "ready"); assert.equal(H.last("view").timer, 20); assert.equal(H.last("view").proposal, null);
 
 // --- blitz: running out loses the game ---
 room = new Room(null, io); saved = null; socks.length = 0;

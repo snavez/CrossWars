@@ -81,8 +81,8 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <div class="stage" id="stage"><div class="board" id="board"></div></div>
 
 <style>
-.mine{margin:2px auto 0;width:100%;max-width:380px;flex:none}
-.mine h2{font-size:13px;margin:0 0 2px;font-weight:800;display:flex;justify-content:space-between;color:var(--mute)}
+.priv{margin:2px auto 0;width:100%;max-width:380px;flex:none}
+.priv h2{font-size:13px;margin:0 0 2px;font-weight:800;display:flex;justify-content:space-between;color:var(--mute)}
 .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:4px}
 .t{height:30px;display:grid;place-items:center;font-weight:800;text-transform:uppercase;border-radius:4px;font-size:15px;color:#fff}
 #hist{max-height:51px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -96,7 +96,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .empty{font-size:13px;color:var(--mute);margin:1px 0 4px}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
-<div class="mine"><h2><span id="mineTitle">Your guesses</span><span id="cnt"></span></h2><div id="hist"></div><div class="row" id="input"></div></div>
+<div class="priv"><h2><span id="mineTitle">Your guesses</span><span id="cnt"></span></h2><div id="hist"></div><div class="row" id="input"></div></div>
 
 <style>
 .kb{width:100%;max-width:520px;margin:5px auto 0;display:grid;gap:5px;flex:none}
@@ -107,7 +107,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .k.G{background:var(--g);color:#fff}.k.Y{background:var(--y);color:#fff}.k.X{background:var(--x);color:light-dark(#fff,#888)}
 .k.wait{opacity:.45}
 @media (max-height:700px){.k{--kh:42px}#input .t{height:34px}.turnbar{min-height:32px;font-size:14px}.turnbar.mine{font-size:16px}}
-@media (max-height:620px){.k{--kh:36px;font-size:14px}#hist{max-height:27px}#input .t{height:30px;font-size:17px}h1{font-size:18px}.ghost{min-height:30px}.icon{width:30px}.pl{font-size:13px}.pl b{font-size:17px}.turnbar{min-height:28px;margin:3px 0 1px}.mine h2{display:none}.msg{font-size:12px;min-height:18px}}
+@media (max-height:620px){.k{--kh:36px;font-size:14px}#hist{max-height:27px}#input .t{height:30px;font-size:17px}h1{font-size:18px}.ghost{min-height:30px}.icon{width:30px}.pl{font-size:13px}.pl b{font-size:17px}.turnbar{min-height:28px;margin:3px 0 1px}.priv h2{display:none}.msg{font-size:12px;min-height:18px}}
 @media (max-height:540px){.k{--kh:32px}#hist{display:none}}
 </style>
 <div class="kb" id="kb"></div>
@@ -117,7 +117,8 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .ov{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 96%,transparent);display:none;place-items:center;padding:16px;z-index:5;overflow:auto}
 .ov.show{display:grid}
 .cardtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}
-.cardtop h3{margin:0}.cardtop .slot{margin-left:auto;display:flex}
+.cardtop h3{margin:0;flex:1 1 auto;min-width:0;overflow-wrap:break-word}.cardtop .slot{margin-left:auto;display:flex;flex:none}
+.hb .ghost{white-space:nowrap;flex:none}
 .card{max-width:420px;width:100%;border:3px solid var(--line);border-radius:14px;padding:18px;background:var(--cell)}
 .card h3{font-size:26px;line-height:1.1;margin:0 0 8px;font-weight:900;text-wrap:balance}
 .card h4{font-size:15px;margin:16px 0 0;font-weight:900;border-top:2px solid var(--key);padding-top:12px}
@@ -140,6 +141,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .bigcode{font-size:44px;font-weight:900;letter-spacing:.18em;text-align:center;margin:4px 0}
 .link{font-size:13px;word-break:break-all;color:var(--mute);background:var(--bg);border-radius:8px;padding:8px;user-select:all;-webkit-user-select:all}
 .terms{list-style:none;padding:0;margin:8px 0 4px;display:grid;gap:6px}
+.terms li.chg{background:color-mix(in srgb,var(--me) 14%,var(--bg));box-shadow:inset 4px 0 0 var(--me)}
 .terms li{padding:8px 12px;border-radius:8px;background:var(--bg);font-weight:700;font-size:15px}
 .status{margin-top:12px;padding:10px 12px;border-radius:10px;font-weight:700;font-size:14px;background:var(--bg)}
 .status.no{background:color-mix(in srgb,var(--opp) 15%,var(--cell));color:var(--ink)}
@@ -195,7 +197,10 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <div class="ov" id="ready"><div class="card keeptitle" style="text-align:center"><h3 id="readyT">Ready?</h3><div id="readyB"></div><button class="go me" id="readyBtn">I'm ready</button></div></div>
 <div class="ov" id="hand"><div class="card"><h3 id="handT"></h3><p>Pass the device. Tap when only they are looking.</p><button class="go" id="handBtn">I'm ready</button></div></div>
 <div class="ov" id="wait"><div class="card"><h3 id="waitT">Connecting…</h3><div id="waitB"></div><button class="go alt" id="waitX">Cancel</button></div></div>
-<div class="ov" id="end"><div class="card"><h3 id="endT"></h3><div class="rev" id="endR"></div><button class="go" id="keepBtn" hidden>Keep guessing the rest</button><button class="go alt" id="againBtn">Play again</button></div></div>
+<div class="ov" id="end"><div class="card"><h3 id="endT"></h3><div class="rev" id="endR"></div><div class="status" id="propStatus" hidden></div><button class="go" id="keepBtn" hidden>Keep guessing the rest</button><button class="go alt" id="chgBtn" hidden>Change settings for the rematch</button><button class="go alt" id="againBtn">Play again</button></div></div>
+<div class="ov" id="prop"><div class="card"><h3>New settings?</h3><p id="propT"></p><ul class="terms" id="propList"></ul>
+<button class="go me" id="propYes">Accept</button><button class="go alt" id="propNo">Keep things as they are</button></div></div>
+
 
 <style>
 #flash{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);background:var(--me);color:#fff;font-weight:900;font-size:34px;padding:14px 28px;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.3);opacity:0;pointer-events:none;z-index:9;transition:opacity .2s,transform .2s;white-space:nowrap}
@@ -539,9 +544,27 @@ function endGame(){
   busy=false;thinking=false;$("keepBtn").hidden=true;$("againBtn").textContent="Play again";$("giveBtn").hidden=true;
   $("endT").textContent=title();
   $("endR").innerHTML=IDS.map(s=>`<div><b>${esc(String(G.ans[s]).toUpperCase())}</b> · ${s}, ${G.solved[s]===undefined?"unsolved":"solved by "+esc(G.P[G.solved[s]].name)}<br>${G.P.map(p=>`${esc(p.name)}: ${p.h[s].map(x=>x.w.toUpperCase()).join(", ")||"no guesses"}`).join(" · ")}</div>`).join("");
-  $("end").classList.add("show");render();
-  if(NET==="srv")store.del("xwdl-net");
+  $("chgBtn").hidden=NET!=="srv";
+  $("end").classList.add("show");render();showProposal();
 }
+// ---- changing settings between online games ----
+let proposing=null;
+const okSet=x=>x&&typeof x==="object"?{spell:x.spell==="us"?"us":"uk",timer:["0","60","20","bank"].includes(x.timer)?x.timer:"0",diff:["normal","challenging","insane"].includes(x.diff)?x.diff:"normal"}:null;
+function changeLines(ns,old){const a=describe(ns),b=old?describe(old):[];return a.map((t,i)=>`<li class="${b[i]&&b[i]!==t?"chg":""}">${esc(t)}</li>`).join("")}
+function showProposal(){
+  if(!G||NET!=="srv")return;
+  const p=G.proposal,a=G.answer,st=$("propStatus"),opp=G.P[1].name;
+  if(p&&!p.mine&&G.phase==="over"){$("propT").textContent=`${opp} wants to change the settings for your next game. Highlighted lines are what would change.`;$("propList").innerHTML=changeLines(p.s,G.settings);$("prop").classList.add("show")}
+  else $("prop").classList.remove("show");
+  let t="";
+  if(p&&p.mine)t=`Waiting for ${opp} to accept your new settings…`;
+  else if(a&&!a.mine)t=a.ok?`${opp} accepted your new settings. They'll apply to the rematch.`:`${opp} would rather keep the old settings.`;
+  else if(a&&a.mine)t=a.ok?"New settings accepted for the rematch.":"You kept the old settings.";
+  st.hidden=!t;st.textContent=t;st.className="status"+(a&&!a.ok&&!a.mine?" no":"");
+}
+$("chgBtn").onclick=()=>{proposing={...S};Object.assign(S,G.settings||{});openSettings()};
+$("propYes").onclick=()=>{send({t:"answer",ok:true});$("prop").classList.remove("show")};
+$("propNo").onclick=()=>{send({t:"answer",ok:false});$("prop").classList.remove("show")};
 function keepGoing(){G.phase="bonus";busy=false;$("end").classList.remove("show");$("keepBtn").hidden=true;$("giveBtn").hidden=false;setMsg(`Bonus round: the winner is locked, but words still count.`);render();if(cur().bot)botMove();else if(mode==="pass")handOff()}
 function reveal(){if(G)endGame()}
 function rematch(){const s=starter^1;applyGame();starter=s;start()}
@@ -669,7 +692,8 @@ function onView(v){
   const fresh=v.mv!==lastMv?(v.fresh||[]).filter(k=>/^[0-4],[0-4]$/.test(k)):[];lastMv=v.mv;
   Object.assign(G,{known,vis,solved,turn:v.turn===0?0:1,winner:v.winner===0||v.winner===1?v.winner:undefined,phase:["ready","play","won","bonus","over"].includes(v.phase)?v.phase:"play",
     ready:Array.isArray(v.ready)?[!!v.ready[0],!!v.ready[1]]:[false,false],count:+v.count||0,fresh,ans:v.ans&&typeof v.ans==="object"?v.ans:null,
-    away:false,oppAway:!!v.away,pending:false,flag:!!v.flag,
+    away:false,oppAway:!!v.away,pending:false,flag:!!v.flag,settings:okSet(v.settings),
+    proposal:v.proposal&&okSet(v.proposal.s)?{mine:!!v.proposal.mine,s:okSet(v.proposal.s)}:null,answer:v.answer&&okSet(v.answer.s)?{mine:!!v.answer.mine,ok:!!v.answer.ok,s:okSet(v.answer.s)}:null,
     P:[{name:String(P[0].name||"You").slice(0,12),pts:+P[0].pts||0,h:okH(P[0].h),bank:+P[0].bank||0,c:"var(--me)"},{name:String(P[1].name||"Them").slice(0,12),pts:+P[1].pts||0,h:okH(P[1].h),bank:+P[1].bank||0,c:"var(--opp)",remote:true}]});
   timer=+v.timer||0;bank=!!v.bank;memory=!!v.memory;fade=!!v.fade;busy=false;
   const cnt=o=>IDS.reduce((n,s)=>n+o[s].length,0);
@@ -684,7 +708,7 @@ function onView(v){
     else if(G.phase==="bonus"){$("end").classList.remove("show");$("keepBtn").hidden=true;$("giveBtn").hidden=false;busy=false;render()}
     else if(G.phase==="over"&&G.ans){for(const s of IDS)if(typeof G.ans[s]!=="string")G.ans[s]="?????";endGame()}
   }
-  prevPhase=G.phase;
+  prevPhase=G.phase;showProposal();
 }
 // invitations: alert the host if someone accepts while they're looking at another tab
 let titleT=null;const baseTitle=document.title;
@@ -704,14 +728,16 @@ function syncSettings(){
   segSet("lockSeg",ME.lock?1:0);segSet("themeSeg",ME.theme);segSet("buzzSeg",ME.buzz?1:0);
   $("timeNote").textContent={"0":"Take as long as you like over each guess.","60":"60 seconds for each guess. Run out and you lose that turn.","20":"20 seconds for each guess: no time to think, just type. Run out and you lose that turn.",bank:"Chess clock: 3 minutes each for the whole game, running only on your own turn. Hit zero and you lose, even if you're ahead."}[S.timer]||"";
   $("diffNote").textContent={normal:"Your earlier guesses at each word stay listed above the keyboard.",challenging:"You see each result once, and it vanishes as soon as you start typing again. Only the board's greens stay.",insane:"Challenging, plus greens on the board fade away after two more turns each, unless their word gets solved. Find a green again to refresh it."}[S.diff];
-  const guest=NET==="srv",live=G&&G.phase!=="over";
-  ["spellSeg","timeSeg","diffSeg","startSeg"].forEach(id=>$(id).classList.toggle("off",guest));
-  $("gameNote").textContent=guest?"These were set when this online game was created.":live?"Changes apply to your next game.":"In online games, these go out with your invitation.";
+  const guest=NET==="srv"&&!proposing,live=G&&G.phase!=="over";
+  ["spellSeg","timeSeg","diffSeg"].forEach(id=>$(id).classList.toggle("off",guest));
+  $("startSeg").classList.toggle("off",NET==="srv");
+  $("gameNote").textContent=proposing?`Pick the settings you'd like, then tap Done to send them to ${G?G.P[1].name:"your opponent"} for approval. (Who starts swaps each rematch.)`:guest?"These were set when this online game was created. Change them between games with the button on the results screen.":live?"Changes apply to your next game.":"In online games, these go out with your invitation.";
   $("sumTxt").textContent=[S.spell==="us"?"US":"UK",S.timer==="0"?"No timer":S.timer==="bank"?"Blitz":S.timer+" s turns",{normal:"Normal",challenging:"Challenging",insane:"Insane"}[S.diff],S.starter==0?"You start":"They start"].join(" · ");
 }
-seg("spellSeg",v=>{S.spell=v;store.set("xwdl-game",S);syncSettings()});
-seg("timeSeg",v=>{S.timer=v;store.set("xwdl-game",S);syncSettings()});
-seg("diffSeg",v=>{S.diff=v;delete S.memory;store.set("xwdl-game",S);syncSettings()});
+const saveS=()=>{if(!proposing)store.set("xwdl-game",S)};
+seg("spellSeg",v=>{S.spell=v;saveS();syncSettings()});
+seg("timeSeg",v=>{S.timer=v;saveS();syncSettings()});
+seg("diffSeg",v=>{S.diff=v;delete S.memory;saveS();syncSettings()});
 seg("startSeg",v=>{S.starter=+v;store.set("xwdl-game",S);syncSettings()});
 seg("lockSeg",v=>{ME.lock=v==="1";store.set("xwdl-me",ME);if(G){clr();render()}});
 seg("themeSeg",v=>{ME.theme=v;store.set("xwdl-me",ME);themeApply()});
@@ -719,7 +745,10 @@ seg("buzzSeg",v=>{ME.buzz=v==="1";store.set("xwdl-me",ME);if(ME.buzz&&navigator.
 let settingsFrom=null;
 function openSettings(){if(shown("settings"))return;settingsFrom=[...document.querySelectorAll(".ov.show")].map(o=>o.id);closeAll();syncSettings();$("settings").classList.add("show")}
 $("gearBtn").onclick=openSettings;$("sumBtn").onclick=openSettings;
-$("setDone").onclick=()=>{$("settings").classList.remove("show");(settingsFrom||[]).forEach(id=>$(id).classList.add("show"));settingsFrom=null;syncSettings();if(G)render()};
+$("setDone").onclick=()=>{
+  if(proposing){const ch=G&&G.settings&&(S.spell!==G.settings.spell||S.timer!==G.settings.timer||S.diff!==G.settings.diff);
+    if(ch)send({t:"propose",s:settingsStr()});Object.assign(S,proposing);proposing=null}
+  $("settings").classList.remove("show");(settingsFrom||[]).forEach(id=>$(id).classList.add("show"));settingsFrom=null;syncSettings();if(G)render()};
 
 seg("modeSeg",v=>{mode=v;store.set("xwdl-mode",v);syncSetup()});
 seg("netSeg",v=>{net=v;syncSetup()});
