@@ -81,8 +81,8 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <div class="stage" id="stage"><div class="board" id="board"></div></div>
 
 <style>
-.mine{margin:2px auto 0;width:100%;max-width:380px;flex:none}
-.mine h2{font-size:13px;margin:0 0 2px;font-weight:800;display:flex;justify-content:space-between;color:var(--mute)}
+.priv{margin:2px auto 0;width:100%;max-width:380px;flex:none}
+.priv h2{font-size:13px;margin:0 0 2px;font-weight:800;display:flex;justify-content:space-between;color:var(--mute)}
 .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:4px}
 .t{height:30px;display:grid;place-items:center;font-weight:800;text-transform:uppercase;border-radius:4px;font-size:15px;color:#fff}
 #hist{max-height:51px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -96,7 +96,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .empty{font-size:13px;color:var(--mute);margin:1px 0 4px}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
-<div class="mine"><h2><span id="mineTitle">Your guesses</span><span id="cnt"></span></h2><div id="hist"></div><div class="row" id="input"></div></div>
+<div class="priv"><h2><span id="mineTitle">Your guesses</span><span id="cnt"></span></h2><div id="hist"></div><div class="row" id="input"></div></div>
 
 <style>
 .kb{width:100%;max-width:520px;margin:5px auto 0;display:grid;gap:5px;flex:none}
@@ -107,7 +107,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .k.G{background:var(--g);color:#fff}.k.Y{background:var(--y);color:#fff}.k.X{background:var(--x);color:light-dark(#fff,#888)}
 .k.wait{opacity:.45}
 @media (max-height:700px){.k{--kh:42px}#input .t{height:34px}.turnbar{min-height:32px;font-size:14px}.turnbar.mine{font-size:16px}}
-@media (max-height:620px){.k{--kh:36px;font-size:14px}#hist{max-height:27px}#input .t{height:30px;font-size:17px}h1{font-size:18px}.ghost{min-height:30px}.icon{width:30px}.pl{font-size:13px}.pl b{font-size:17px}.turnbar{min-height:28px;margin:3px 0 1px}.mine h2{display:none}.msg{font-size:12px;min-height:18px}}
+@media (max-height:620px){.k{--kh:36px;font-size:14px}#hist{max-height:27px}#input .t{height:30px;font-size:17px}h1{font-size:18px}.ghost{min-height:30px}.icon{width:30px}.pl{font-size:13px}.pl b{font-size:17px}.turnbar{min-height:28px;margin:3px 0 1px}.priv h2{display:none}.msg{font-size:12px;min-height:18px}}
 @media (max-height:540px){.k{--kh:32px}#hist{display:none}}
 </style>
 <div class="kb" id="kb"></div>
