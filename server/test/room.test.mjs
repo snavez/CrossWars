@@ -1,0 +1,87 @@
+// Simulates a Durable Object around Room: fake clock, fake sockets, fake alarm.
+import { Room } from "../src/room.js";
+import assert from "node:assert/strict";
+
+let now = 1_800_000_000_000, alarmAt = null, saved = null;
+const socks = [];
+const io = { list: () => socks.filter(s => !s.closed).map(s => ({ sock: s, meta: s.meta })), save: st => { saved = structuredClone(st); }, alarm: t => { alarmAt = t; }, now: () => now };
+class Sock { constructor(n) { this.n = n; this.inbox = []; this.closed = false; this.readyState = 1; socks.push(this); }
+  send(m) { this.inbox.push(JSON.parse(m)); } close() { this.closed = true; this.readyState = 3; }
+  last(t) { return [...this.inbox].reverse().find(m => !t || m.t === t); } }
+let room = new Room(null, io);
+const connect = (name, p) => { const s = new Sock(name); room.connect(s, p, m => { s.meta = m; }); return s; };
+const say = (s, d) => room.message(s, s.meta || {}, JSON.stringify(d));
+const tick = ms => { now += ms; while (alarmAt && alarmAt <= now) { const t = alarmAt; alarmAt = null; room.alarm(); if (alarmAt === t) break; } };
+const rehydrate = () => { room = new Room(structuredClone(saved), io); }; // DO evicted and woken up again
+
+// --- peek / create / lobby ---
+let p = connect("peek0", { mode: "peek" }); assert.equal(p.last().status, "none");
+const H = connect("host", { mode: "create", code: "AB12", token: "tokH", name: "Zoe", s: "uk-60-i-0" });
+assert.equal(H.last().t, "lobby"); assert.equal(H.last().settings.diff, "insane");
+p = connect("peek1", { mode: "peek" }); assert.equal(p.last().status, "open"); assert.equal(p.last().host, "Zoe");
+const X = connect("rival", { mode: "create", code: "AB12", token: "other", name: "Eve" }); assert.equal(X.last().t, "taken");
+const D = connect("decliner", { mode: "decline", name: "Gran" }); assert.equal(D.last().t, "ok");
+assert.deepEqual(H.last().declined, ["Gran"]);
+
+// --- join starts the game: timed, so it waits for both players to be ready ---
+const F = connect("finn", { mode: "join", token: "tokF", name: "Finn" });
+let hv = H.last("view"), fv = F.last("view");
+assert.equal(hv.phase, "ready"); assert.equal(fv.P[0].name, "Finn"); assert.equal(fv.P[1].name, "Zoe");
+assert.equal(hv.turn, 0, "host starts (starter 0)"); assert.equal(fv.turn, 1);
+assert.equal(hv.ans, null); assert.equal(fv.P[1].h, null, "opponent's guesses hidden");
+const third = connect("third", { mode: "join", token: "tokE", name: "Eve" }); assert.equal(third.last().t, "full");
+say(H, { t: "ready" }); assert.equal(H.last("view").ready[0], true); assert.equal(F.last("view").ready[1], true);
+say(F, { t: "ready" }); assert.equal(H.last("view").count, 3);
+tick(1000); assert.equal(H.last("view").count, 2);
+tick(2100); hv = H.last("view"); assert.equal(hv.phase, "play"); assert.equal(hv.left, 60);
+
+// --- guessing: validation and private feedback ---
+const ans = saved.game.ans;
+say(F, { t: "guess", slot: "A1", w: "crane" }); assert.equal(saved.game.mv, 0, "not Finn's turn");
+say(H, { t: "guess", slot: "A1", w: "zzzzz" }); assert.equal(saved.game.mv, 0, "not a word");
+say(H, { t: "guess", slot: "A1", w: "crane" });
+hv = H.last("view"); fv = F.last("view");
+assert.equal(hv.P[0].h.A1.length, 1); assert.equal(fv.P[1].h, null); assert.equal(fv.turn, 0, "Finn's turn now");
+assert.ok(!JSON.stringify(fv).includes(ans.A1) || ans.A1 === "crane", "answer never leaks");
+
+// --- per-turn timeout passes the turn ---
+tick(61000); fv = F.last("view"); assert.equal(fv.turn, 1, "Finn timed out"); assert.match(fv.msg, /Finn ran out of time/);
+
+// --- eviction: state survives a restart ---
+rehydrate(); say(H, { t: "guess", slot: "A2", w: ans.A2 }); assert.equal(saved.game.P[0].pts, 1);
+
+// --- drop and rejoin with the same token ---
+F.close(); room.closed(); assert.equal(H.last("view").away, true);
+const F2 = connect("finn2", { mode: "join", token: "tokF", name: "Finn" }); assert.equal(F2.last("view").P[0].name, "Finn"); assert.equal(H.last("view").away, false);
+
+// --- insane: an unsolved green fades after 4 turns ---
+saved.game.known["4,0"] = ans.A3[0]; saved.game.kt["4,0"] = saved.game.tc; rehydrate();
+const vis = () => H.last("view").known["4,0"];
+for (let i = 0; i < 4; i++) { const g = saved.game, who = g.turn === 0 ? H : F2; say(who, { t: "guess", slot: "D2", w: "stare" }); }
+assert.equal(vis(), undefined, "faded away");
+
+// --- play to three: won, keep going, reveal ---
+const hostSolves = slot => { if (saved.game.turn !== 0) say(F2, { t: "guess", slot: "D2", w: "stare" }); say(H, { t: "guess", slot, w: ans[slot] }); };
+hostSolves("A1"); hostSolves("A3");
+const st = saved; assert.ok(["won", "over"].includes(st.phase), st.phase);
+if (st.phase === "won") { say(F2, { t: "keep" }); assert.equal(saved.phase, "bonus"); say(H, { t: "reveal" }); }
+assert.equal(saved.phase, "over"); hv = H.last("view"); assert.ok(hv.ans && hv.ans.A1 === ans.A1); assert.ok(hv.P[1].h, "all guesses revealed at the end");
+assert.equal(alarmAt, null, "no clock after the game");
+
+// --- rematch alternates the starter ---
+say(F2, { t: "again" }); assert.equal(saved.game.starter, 1); assert.equal(H.last("view").phase, "ready");
+
+// --- blitz: running out loses the game ---
+room = new Room(null, io); saved = null; socks.length = 0;
+const H3 = connect("h3", { mode: "create", code: "CD34", token: "a", name: "Zoe", s: "uk-bank-n-0" });
+const F3 = connect("f3", { mode: "join", token: "b", name: "Finn" });
+say(H3, { t: "ready" }); say(F3, { t: "ready" }); tick(3100);
+say(H3, { t: "guess", slot: "A1", w: "crane" }); tick(10000); say(F3, { t: "guess", slot: "A1", w: "crane" }); assert.equal(F3.last("view").P[0].bank, 170);
+tick(181000); hv = H3.last("view"); assert.equal(hv.phase, "over"); assert.equal(hv.winner, 1); assert.equal(hv.flag, true);
+
+// --- untimed games start straight away; invites expire ---
+room = new Room(null, io); saved = null; socks.length = 0;
+const H4 = connect("h4", { mode: "create", code: "EF56", token: "a", name: "", s: "us-0-c-1" });
+tick(15 * 60e3 + 10); assert.equal(H4.last().phase, "expired");
+assert.equal(connect("late", { mode: "join", token: "z", name: "Late" }).last().t, "expired");
+console.log("all room tests passed");

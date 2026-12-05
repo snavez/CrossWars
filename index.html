@@ -202,7 +202,10 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 #flash.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #flash.opp{background:var(--opp)}
 /* tutorial */
-.tut .card{max-width:440px}
+.tut .card{max-width:440px;height:min(660px,calc(var(--vh,100vh) - 32px));display:flex;flex-direction:column}
+.tut #tDemo{flex:1 1 auto;min-height:0;overflow:auto}
+.tut .tnav{margin-top:auto;padding-top:8px}
+.tut #tT{min-height:1.1em}
 .tstep{font-size:13px;font-weight:800;color:var(--mute);margin-bottom:4px}
 .demo{background:var(--bg);border-radius:12px;padding:12px;margin:10px 0;display:grid;justify-items:center;gap:8px;min-height:170px;align-content:center}
 .dboard{display:grid;grid-template-columns:24px repeat(5,30px);grid-template-rows:20px repeat(5,30px);gap:3px;margin-left:-14px}
@@ -220,8 +223,10 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .tnav .go{margin:0;flex:1;min-height:46px;font-size:16px}
 .dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--key)}.dots i.on{background:var(--ink)}
-.mockhdr{width:100%;max-width:320px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--line);padding-bottom:4px}
-.mockhdr b{font-size:18px;font-weight:900}.mockhdr .ghost{display:grid;place-items:center;min-height:30px}.mockhdr .icon{width:30px}
+.mockcard{width:100%;max-width:300px;border:3px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--cell);display:grid;gap:7px}
+.mockcard>i{display:block;height:9px;border-radius:5px;background:var(--key)}
+.mockhdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.mockhdr b{font-size:20px;font-weight:900}.mockhdr .ghost{display:grid;place-items:center;min-height:30px}.mockhdr .icon{width:30px}
 .mockhdr .hl{box-shadow:0 0 0 4px var(--me);animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--me) 40%,transparent)}}
 .cap{font-size:13px;color:var(--mute);text-align:center;max-width:300px}
 </style>
@@ -239,7 +244,8 @@ const DATA={"ans":["abbey","abide","abort","about","above","abyss","acorn","acri
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pick=a=>a[Math.random()*a.length|0];
-const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const LSX=/[?&]loop/.test(location.search)?"sessionStorage":"localStorage"; // tests keep each tab separate
+const store={get(k,d){try{const v=window[LSX].getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{window[LSX].setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{window[LSX].removeItem(k)}catch(e){}}};
 
 // ---------- words ----------
 let WORDS=[],DICT=new Set(),IDX={};
@@ -283,7 +289,7 @@ themeApply();
 
 // ---------- game state ----------
 let G=null,busy=false,thinking=false,tick=null,left=0,lastTurnKey="";
-let NET=null,peer=null,conn=null,guestName="",guestToken="",gid=0,prevPhase="",code="";
+let NET=null,gid=0,prevPhase="";
 const cur=()=>G.P[G.turn];
 const viewer=()=>mode==="pass"?G.turn:0;
 const myTurn=()=>G&&(G.phase==="play"||G.phase==="bonus")&&G.turn===viewer()&&!cur().bot&&!cur().remote&&!busy;
@@ -292,9 +298,9 @@ const overlayOpen=()=>[...document.querySelectorAll(".ov")].some(o=>o.classList.
 function start(){
   setDialect(spell);stopClock();
   const bot=mode==="easy"||mode==="hard";
-  const n1=$("n1").value.trim()||"Player 1",n2=NET==="host"?guestName:bot?"Computer":($("n2").value.trim()||"Player 2");
+  const n1=$("n1").value.trim()||"Player 1",n2=bot?"Computer":($("n2").value.trim()||"Player 2");
   G={ans:makeGrid(),known:{},solved:{},turn:starter,sel:"A1",arr:[null,null,null,null,null],fresh:[],phase:timer?"ready":"play",ready:[false,!!bot&&!NET],gid:Date.now()%1e9+(++gid),
-     P:[{name:n1,c:"var(--me)",pts:0,bank:BANK,h:EMPTY()},{name:n2,bot:bot&&!NET,remote:NET==="host",c:"var(--opp)",pts:0,bank:BANK,h:EMPTY()}]};
+     P:[{name:n1,c:"var(--me)",pts:0,bank:BANK,h:EMPTY()},{name:n2,bot,c:"var(--opp)",pts:0,bank:BANK,h:EMPTY()}]};
   closeAll();busy=false;thinking=false;lastTurnKey="";
   $("giveBtn").hidden=true;$("keepBtn").hidden=true;$("againBtn").textContent="Play again";
   setMsg(matchMedia("(pointer:fine)").matches&&!start.tip?"Tip: you can type on your keyboard. Tab switches words.":`<strong>${esc(cur().name)}</strong> to start.`);start.tip=1;
@@ -318,7 +324,7 @@ function showReady(){
 }
 function imReady(){
   if(!G||G.phase!=="ready")return;
-  if(NET==="guest"){G.ready[0]=true;send({t:"ready"});return showReady()}
+  if(NET==="srv"){G.ready[0]=true;send({t:"ready"});return showReady()}
   G.ready[0]=true;if(mode==="pass")G.ready[1]=true;
   checkReady();
 }
@@ -338,7 +344,7 @@ function stopClock(){clearInterval(tick);tick=null}
 function clockText(p){if(!timer||p.bot)return"";if(bank)return fmt(Math.max(0,tick?left:p.bank));return tick?left+"s":""}
 function showClock(){const c=$("clk");if(!c||!G)return;c.textContent=clockText(cur());c.classList.toggle("low",!!tick&&left<=(bank?20:5))}
 function maybeClock(){
-  if(NET==="guest")return showClock();
+  if(NET==="srv")return showClock();
   if(!timer||tick||busy||cur().bot||G.winner!==undefined||G.phase!=="play"||G.away||shown("hand")||shown("end")||shown("setup"))return showClock();
   const p=cur();left=bank?p.bank:timer;
   tick=setInterval(()=>{left--;if(bank)p.bank=Math.max(0,left);showClock();if(left<=0)timeout()},1000);showClock();
@@ -406,10 +412,10 @@ function render(){
   let label;
   if(G.phase==="over")label="Game over";
   else if(G.phase==="ready")label=G.count?`Starting in ${G.count}…`:"Get ready…";
-  else if(G.away)label=NET==="guest"?"Reconnecting…":`Waiting for ${esc(G.P[1].name)} to reconnect…`;
+  else if(G.away)label="Reconnecting…";
   else if(mode==="pass")label=`${esc(cur().name)}'s turn`;
   else if(G.turn===viewer())label="Your turn";
-  else label=`${esc(cur().name)} is ${cur().bot?"thinking":"guessing"}…`;
+  else label=G.oppAway?`${esc(cur().name)} has stepped away…`:`${esc(cur().name)} is ${cur().bot?"thinking":"guessing"}…`;
   const live=(G.phase==="play"||G.phase==="bonus")&&!G.away,tone=!live?"":mode==="pass"?(G.turn===0?"mine":"opp"):mine?"mine":"opp";
   tb.className="turnbar "+tone;
   tb.innerHTML=`<span>${label}</span>${timer&&!cur().bot&&G.phase==="play"?'<span class="clock" id="clk"></span>':""}`;
@@ -440,7 +446,6 @@ function render(){
   document.querySelectorAll(".k[data-k]").forEach(b=>{const k=b.dataset.k;b.className="k"+(k.length>1?" w":"")+(st[k]?" "+st[k]:"")+(k==="enter"&&!myTurn()?" wait":"")});
   maybeClock();
   turnCue();
-  if(NET==="host"){sendView();saveHost()}
 }
 function lab(s){return `<button class="lab ${s===G.sel?"sel":""} ${G.solved[s]!==undefined?"done":""}" data-s="${s}">${s}</button>`}
 
@@ -472,7 +477,7 @@ function submit(){
   if(!myTurn())return shake(w?"Locked and loaded: wait for your turn":"Not your turn yet, but you can type ahead");
   if(!w)return shake("Five letters, please");
   if(!DICT.has(w))return shake(`${w.toUpperCase()} isn't in the word list`);
-  if(NET==="guest"){send({t:"guess",slot:G.sel,w});clr();G.pending=true;render();return}
+  if(NET==="srv"){send({t:"guess",slot:G.sel,w});clr();G.pending=true;render();return}
   play(G.sel,w);
 }
 function play(slot,w){
@@ -524,226 +529,154 @@ function botMove(){
 // ---------- end of game ----------
 function title(){const w=G.P[G.winner],l=G.P[G.winner^1];return G.flag?`${w.name} wins on time (${w.pts}–${l.pts})`:`${w.name} wins ${w.pts}–${l.pts}`}
 function winCard(){
-  G.phase="won";if(NET!=="guest")stopClock();busy=true;thinking=false;render();
+  G.phase="won";if(NET!=="srv")stopClock();busy=true;thinking=false;render();
   $("endT").textContent=title();
   $("endR").innerHTML=`<div>That's three words. The result is locked in, but ${IDS.filter(s=>G.solved[s]===undefined).length} word(s) are still hidden. Keep taking turns to crack them (they add to the final tally, but the winner stays the winner), or reveal them now.</div>`;
   $("againBtn").textContent="Reveal the words";$("keepBtn").hidden=false;$("end").classList.add("show");
-  if(NET==="host")sendView();
 }
 function endGame(){
-  G.phase="over";if(NET!=="guest")stopClock();
+  G.phase="over";if(NET!=="srv")stopClock();
   busy=false;thinking=false;$("keepBtn").hidden=true;$("againBtn").textContent="Play again";$("giveBtn").hidden=true;
   $("endT").textContent=title();
   $("endR").innerHTML=IDS.map(s=>`<div><b>${esc(String(G.ans[s]).toUpperCase())}</b> · ${s}, ${G.solved[s]===undefined?"unsolved":"solved by "+esc(G.P[G.solved[s]].name)}<br>${G.P.map(p=>`${esc(p.name)}: ${p.h[s].map(x=>x.w.toUpperCase()).join(", ")||"no guesses"}`).join(" · ")}</div>`).join("");
   $("end").classList.add("show");render();
-  if(NET==="host"){sendView();store.del("xwdl-host")}
-  if(NET==="guest")store.del("xwdl-guest");
+  if(NET==="srv")store.del("xwdl-net");
 }
 function keepGoing(){G.phase="bonus";busy=false;$("end").classList.remove("show");$("keepBtn").hidden=true;$("giveBtn").hidden=false;setMsg(`Bonus round: the winner is locked, but words still count.`);render();if(cur().bot)botMove();else if(mode==="pass")handOff()}
 function reveal(){if(G)endGame()}
 function rematch(){const s=starter^1;applyGame();starter=s;start()}
 
-// ================= online play =================
-// The host's device is the referee: it holds the words and sends each player only their own feedback.
+// ================= online play: the CrossWars server is the referee =================
+// Your server's address (from "npx wrangler deploy"), e.g. https://crosswars.yourname.workers.dev
+const SERVER="https://crosswars.snavez.workers.dev";
 const CODECH="ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const LOOP=/[?&]loop/.test(location.search);
-function loadPeer(){return new Promise((res,rej)=>{if(LOOP||window.Peer)return res();const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("Couldn't load the connection library"));document.head.appendChild(sc)})}
-class LoopPeer{ // test-only transport between two tabs of one browser
-  constructor(id){this.id=id||"g"+Math.random().toString(36).slice(2);this.h={};this.bc=new BroadcastChannel("xwdl");this.conns={};this.disconnected=false;
+const INVITE_MIN=15;
+let ws=null,wsWant=false,retryT=null,retries=0,lastMsg=0,beat=null,netCode="",myToken="",lastMv=-1,hosting=false,waitTick=null;
+const randTok=()=>Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,8);
+const settingsStr=()=>[S.spell,S.timer,S.diff[0],S.starter].join("-");
+function wsURL(code,p){return (LOOP?"ws://loop.test":SERVER).replace(/^http/,"ws").replace(/\/+$/,"")+"/room/"+code+"?"+new URLSearchParams(p)}
+class LoopSocket{ // test-only stand-in for WebSocket, talks to a test harness page that runs the server code
+  constructor(url){this.id="c"+Math.random().toString(36).slice(2);this.readyState=0;this.bc=new BroadcastChannel("xw-srv");
     this.bc.onmessage=e=>{const m=e.data;if(m.to!==this.id)return;
-      if(m.k==="hi"){const c=this._c(m.from);this.e("connection",c);setTimeout(()=>{this.bc.postMessage({to:m.from,from:this.id,k:"ok"});c.open=true;c.e("open")},10)}
-      else if(m.k==="ok"){const c=this.conns[m.from];if(c){c.open=true;c.e("open")}}
-      else if(m.k==="d")this.conns[m.from]?.e("data",m.d);
-      else if(m.k==="x"){const c=this.conns[m.from];if(c){c.open=false;c.e("close")}}};
-    setTimeout(()=>{this.open=true;this.e("open",this.id)},10)}
-  _c(o){const self=this,c={open:false,h:{},on(n,f){(this.h[n]=this.h[n]||[]).push(f)},e(n,a){(this.h[n]||[]).forEach(f=>f(a))},send(d){if(c.open)self.bc.postMessage({to:o,from:self.id,k:"d",d})},close(){c.open=false;self.bc.postMessage({to:o,from:self.id,k:"x"})}};return this.conns[o]=c}
-  on(n,f){(this.h[n]=this.h[n]||[]).push(f)}e(n,a){(this.h[n]||[]).forEach(f=>f(a))}
-  connect(id){const c=this._c(id);this.bc.postMessage({to:id,from:this.id,k:"hi"});return c}
-  reconnect(){}destroy(){this.destroyed=true;this.bc.close()}
+      if(m.k==="opened"){this.readyState=1;this.onopen&&this.onopen()}
+      else if(m.k==="msg")this.onmessage&&this.onmessage({data:m.data});
+      else if(m.k==="close"){if(this.readyState===3)return;this.readyState=3;this.onclose&&this.onclose({})}};
+    this.bc.postMessage({to:"srv",from:this.id,k:"open",url})}
+  send(d){this.bc.postMessage({to:"srv",from:this.id,k:"msg",data:d})}
+  close(){if(this.readyState===3)return;this.readyState=3;this.bc.postMessage({to:"srv",from:this.id,k:"close"});setTimeout(()=>this.onclose&&this.onclose({}),0)}
 }
-if(LOOP)window.__T={G:()=>G,drop:()=>{try{conn&&conn.close()}catch(e){}}};
-const mkPeer=id=>LOOP?new LoopPeer(id):(id?new Peer(id):new Peer());
-function send(m){try{if(conn&&conn.open)conn.send(m)}catch(e){}}
-function netClose(){stopBeat();try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}conn=peer=null;NET=null;clearTimeout(rejoinT);$("wait").classList.remove("show")}
-function waitCard(t,html){$("waitT").textContent=t;$("waitB").innerHTML=html||"";$("wait").classList.add("show")}
-$("waitX").onclick=()=>{netClose();store.del("xwdl-host");store.del("xwdl-guest");showSetup()};
+const mkSocket=url=>LOOP?new LoopSocket(url):new WebSocket(url);
+if(LOOP)window.__T={G:()=>G,drop:()=>{try{ws&&ws.close()}catch(e){}}};
+function serverReady(){if(LOOP||/^https?:\/\//.test(SERVER))return true;waitCard("Online play isn't set up yet","<p>The game server's address hasn't been added to this page yet.</p>");return false}
 
-// heartbeat: notices a dead link even when the browser doesn't say so (common after switching apps)
-let beat=null,lastSeen=0;
-function startBeat(){stopBeat();lastSeen=Date.now();beat=setInterval(()=>{send({t:"hb"});if(conn&&Date.now()-lastSeen>12000)dropped()},4000)}
+function wsOpen(params){
+  clearTimeout(retryT);if(ws){const o=ws;ws=null;try{o.close()}catch(e){}}
+  wsWant=true;lastMsg=Date.now();
+  const s=mkSocket(wsURL(netCode,params));ws=s;
+  s.onopen=()=>{retries=0;startBeat()};
+  s.onmessage=e=>{lastMsg=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}if(ws===s)onSrv(m)};
+  s.onclose=()=>{if(ws!==s)return;ws=null;stopBeat();if(wsWant)lostLink()};
+  s.onerror=()=>{};
+}
+function wsClose(){wsWant=false;stopBeat();clearTimeout(retryT);clearInterval(waitTick);const s=ws;ws=null;try{s&&s.close()}catch(e){}}
+function netClose(){wsClose();NET=null;hosting=false;$("wait").classList.remove("show")}
+function send(m){try{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))}catch(e){}}
+function startBeat(){stopBeat();beat=setInterval(()=>{send({t:"hb"});if(ws&&Date.now()-lastMsg>45000){try{ws.close()}catch(e){}}},20000)}
 function stopBeat(){clearInterval(beat);beat=null}
-function wire(c,onData){
-  conn=c;
-  c.on("data",d=>{lastSeen=Date.now();if(d&&typeof d==="object"&&d.t!=="hb")onData(d)});
-  c.on("close",()=>{if(conn===c)dropped()});
-  c.on("error",()=>{if(conn===c)dropped()});
-}
-function dropped(){
-  if(!NET)return;
-  const c=conn;conn=null;stopBeat();try{c&&c.close()}catch(e){}
-  if(NET==="host"){if(G&&G.phase!=="over"){G.away=true;stopClock();setMsg(`${esc(G.P[1].name)} dropped out. Their game is saved; they can reopen the link to carry on.`);render()}}
-  else if(G&&G.phase!=="over"){G.away=true;stopClock();setMsg("Lost the connection. Reconnecting…");render();scheduleRejoin(800)}
-}
-function peerWatch(p){
-  p.on("disconnected",()=>{setTimeout(()=>{try{if(p===peer&&!p.destroyed&&p.disconnected)p.reconnect()}catch(e){}},1500)});
+function rejoin(){if(!wsWant)return;wsOpen({mode:"join",token:myToken,name:($("n1").value.trim()||"Guest").slice(0,12)})}
+function lostLink(){
+  if(G&&G.phase!=="over"){G.away=true;stopClock();render()}
+  clearTimeout(retryT);retryT=setTimeout(rejoin,Math.min(8000,400+retries++*1000));
 }
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState!=="visible"||!NET)return;
-  try{if(peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(e){}
-  if(NET==="guest"&&(!conn||!conn.open))scheduleRejoin(200);
-  if(conn&&conn.open)send({t:"hb"});
+  if(document.visibilityState!=="visible"||!wsWant)return;
+  if(!ws||ws.readyState>1){clearTimeout(retryT);rejoin()}else send({t:"hb"});
 });
+function waitCard(t,html){$("waitT").textContent=t;$("waitB").innerHTML=html||"";$("wait").classList.add("show")}
+$("waitX").onclick=()=>{if(hosting)send({t:"cancel"});setTimeout(()=>{netClose();store.del("xwdl-net");showSetup()},150)};
+const stopWith=(t,html)=>{wsClose();store.del("xwdl-net");waitCard(t,html)};
+function onSrv(m){
+  if(m.t==="hb"||m.t==="ok")return;
+  if(m.t==="lobby"){if(m.phase==="expired")return stopWith("Invite expired",`<p>Nobody accepted within ${INVITE_MIN} minutes. Start a new game to send a fresh invite.</p>`);return showInviteWait(m)}
+  if(m.t==="view"){const first=!G||G.gid!==m.gid;if(hosting&&first&&!G)alertMe(`${m.P[1].name} accepted!`,"Your duel has started.");store.set("xwdl-net",{code:netCode,token:myToken,t:Date.now()});return onView(m)}
+  if(m.t==="taken"){netCode=[0,0,0,0].map(()=>pick([...CODECH])).join("");return wsOpen({mode:"create",code:netCode,token:myToken,name:$("n1").value.trim(),s:settingsStr()})}
+  if(m.t==="full")return stopWith("Game in progress","<p>That game already has two players.</p>");
+  if(m.t==="expired")return stopWith("Invite expired","<p>This invitation has run out. Ask them to send a new one.</p>");
+  if(m.t==="nogame")return stopWith("No such game",`<p>There's no game with the code ${esc(netCode)}. Check the code, or ask for a new invite.</p>`);
+}
 
-// ---- host ----
+// ---- host: create a game and invite someone ----
+const ANON="Someone who wishes to remain anonymous";
 function inviteLink(){
-  const p=new URLSearchParams({join:code,from:($("n1").value.trim()||"Someone").slice(0,12),g:[S.spell,S.timer,S.diff[0],S.starter].join("-"),x:Math.round(inviteExp/1000)});
+  const p=new URLSearchParams({join:netCode,from:($("n1").value.trim()).slice(0,12),g:settingsStr()});
   return location.origin+location.pathname+"?"+p;
 }
-const ANON="Someone who wishes to remain anonymous";
-function inviteText(){
-  return `CrossWars! ${$("n1").value.trim()||ANON} has challenged you to a duel!\n\n${describe(S).join("\n")}\n\nAccept (or not) here:`;
+function inviteText(){return `CrossWars! ${$("n1").value.trim()||ANON} has challenged you to a duel!\n\n${describe(S).join("\n")}\n\nAccept (or not) here:`}
+function hostGame(){
+  if(!serverReady())return;
+  netClose();applyGame();NET="srv";hosting=true;G=null;prevPhase="";lastMv=-1;
+  netCode=[0,0,0,0].map(()=>pick([...CODECH])).join("");myToken=randTok();
+  store.set("xwdl-net",{code:netCode,token:myToken,t:Date.now()});
+  closeAll();waitCard("Setting up…","<p>Contacting the game server.</p>");
+  wsOpen({mode:"create",code:netCode,token:myToken,name:$("n1").value.trim(),s:settingsStr()});
 }
-async function hostGame(resume){
-  netClose();NET="host";
-  $("setup").classList.remove("show");waitCard(resume?"Reopening your game…":"Setting up…");
-  try{await loadPeer()}catch(e){NET=null;return waitCard("Couldn't connect",`<p>${esc(e.message)}. Check your internet connection.</p>`)}
-  if(!resume){code=[0,0,0,0].map(()=>pick([...CODECH])).join("");guestToken="";G=null;applyGame();setDialect(spell);inviteExp=Date.now()+INVITE_MIN*60000}
-  let tries=0;
-  const open=()=>{
-    peer=mkPeer("xwdl-"+code);peerWatch(peer);
-    peer.on("error",e=>{const t=e&&e.type;
-      if(t==="unavailable-id"&&tries++<20){try{peer.destroy()}catch(x){}return setTimeout(open,3000)} // old session still registered
-      if(t==="peer-unavailable"||t==="network"||t==="disconnected"||t==="server-error"||t==="socket-error")return;
-      if(!G)waitCard("Couldn't connect",`<p>${esc(String(t||e))}. Try again.</p>`)});
-    peer.on("open",()=>{if(resume&&G){$("wait").classList.remove("show");G.away=true;setMsg(`Waiting for ${esc(G.P[1].name)} to rejoin (code ${code})…`);render()}else showInviteWait()});
-    peer.on("connection",onGuestConn);
-  };
-  open();
+function showInviteWait(m){
+  const link=inviteLink(),dec=(m.declined||[]).slice(-1)[0];
+  if(!shown("wait")||!$("shareL")){
+    waitCard("Waiting for your opponent",`<p>Send the invite, or tell them the code.</p><div class="bigcode">${esc(netCode)}</div>
+      <button class="go me" id="shareL">Send invite</button><button class="go alt" id="copyL" style="margin-top:8px">Copy link</button>
+      <p class="note" style="margin-top:10px">${describe(S).map(esc).join(" · ")}</p><div class="status" id="hostStatus">Nobody's taken the bait yet…</div>
+      <p class="note" id="expNote"></p>${window.Notification&&Notification.permission==="default"?'<button class="ghost" id="notifyBtn" style="width:100%;min-height:40px;margin-top:6px">Alert me when they accept</button>':""}`);
+    $("shareL").onclick=async()=>{const data={title:"CrossWars challenge",text:inviteText(),url:link};
+      if(navigator.share){try{await navigator.share(data);$("hostStatus").textContent="Invite sent. Waiting for them to open it…"}catch(e){}}
+      else{try{await navigator.clipboard.writeText(data.text+" "+link);$("shareL").textContent="Invite copied: paste it into a message"}catch(e){$("shareL").textContent="Couldn't copy: use Copy link"}}};
+    $("copyL").onclick=async()=>{try{await navigator.clipboard.writeText(link);$("copyL").textContent="Link copied"}catch(e){$("copyL").textContent="Copy failed"}};
+    if($("notifyBtn"))$("notifyBtn").onclick=async()=>{try{const r=await Notification.requestPermission();$("notifyBtn").textContent=r==="granted"?"You'll get an alert":"Alerts blocked: the tab title will flash instead"}catch(e){}};
+  }
+  if(dec){const s=$("hostStatus");s.className="status no";s.textContent=`${dec} has declined to acquiesce to your request. Cowardice noted. You can still invite someone else.`}
+  const end=Date.now()+(m.left||0)*1000;
+  const upd=()=>{const n=$("expNote");if(n)n.textContent=`The invite stays open for ${Math.max(0,Math.ceil((end-Date.now())/60000))} more min. You can switch apps: the game starts as soon as they accept.`};
+  upd();clearInterval(waitTick);waitTick=setInterval(upd,15000);
 }
-function showInviteWait(status){
-  const link=inviteLink();
-  waitCard("Waiting for your opponent",`<p>Send the invite, or tell them the code.</p><div class="bigcode">${code}</div>
-    <button class="go me" id="shareL">Send invite</button><button class="go alt" id="copyL" style="margin-top:8px">Copy link</button>
-    <p class="note" style="margin-top:10px">${describe(S).map(esc).join(" · ")}</p><div class="status${status?" no":""}" id="hostStatus">${status||"Nobody's taken the bait yet…"}</div>
-    <p class="note" id="expNote"></p>${window.Notification&&Notification.permission==="default"?'<button class="ghost" id="notifyBtn" style="width:100%;min-height:40px;margin-top:6px">Alert me when they accept</button>':""}`);
-  const tickExp=()=>{const m=Math.max(0,Math.ceil((inviteExp-Date.now())/60000));const n=$("expNote");if(n)n.textContent=`Invite expires in ${m} min. Stay on this screen until they join: phones pause web pages when you switch apps, and then nobody can get in.`};
-  tickExp();clearInterval(expT);expT=setInterval(()=>{if(G||NET!=="host"){clearInterval(expT);return}tickExp();if(Date.now()>inviteExp){clearInterval(expT);try{peer&&peer.destroy()}catch(e){}NET=null;
-    waitCard("Invite expired","<p>Nobody accepted within "+INVITE_MIN+" minutes. Create a new game to send a fresh invite.</p>")}},15000);
-  if($("notifyBtn"))$("notifyBtn").onclick=async()=>{try{const r=await Notification.requestPermission();$("notifyBtn").textContent=r==="granted"?"You'll get an alert":"Alerts blocked: we'll flash the tab title instead"}catch(e){}};
-  $("shareL").onclick=async()=>{
-    const data={title:"CrossWars challenge",text:inviteText(),url:link};
-    if(navigator.share){try{await navigator.share(data);$("hostStatus").textContent="Invite sent. Waiting for them to open it…"}catch(e){}}
-    else{try{await navigator.clipboard.writeText(data.text+" "+link);$("shareL").textContent="Invite copied: paste it into a message"}catch(e){$("shareL").textContent="Couldn't copy: use the link below"}}
-  };
-  $("copyL").onclick=async()=>{try{await navigator.clipboard.writeText(link);$("copyL").textContent="Link copied"}catch(e){$("copyL").textContent="Copy failed"}};
-}
-function onGuestConn(c){
-  let first=true;
-  c.on("data",d=>{
-    if(!first||!d||typeof d!=="object")return;
-    if(d.t==="decline"){first=false;try{c.close()}catch(e){}
-      const n=esc(String(d.name||"Your victim").slice(0,12));
-      if(!G)showInviteWait(`${n} has declined to acquiesce to your request. Cowardice noted. Invite someone else?`);return}
-    if(d.t!=="hello")return;first=false;
-    const tok=String(d.token||"");
-    if(G&&G.phase!=="over"&&guestToken&&tok!==guestToken){try{c.send({t:"full"})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},300);return}
-    if(conn&&conn!==c){try{conn.close()}catch(e){}}
-    wire(c,onHostData);startBeat();
-    if(G&&tok===guestToken){G.away=false;setMsg(`${esc(G.P[1].name)} is back.`);$("wait").classList.remove("show");render();return}
-    if(!G&&Date.now()>inviteExp){try{c.send({t:"expired"})}catch(e){}return}
-    guestToken=tok;guestName=String(d.name||"Guest").slice(0,12);$("wait").classList.remove("show");clearInterval(expT);start();
-    alertMe(`${guestName} accepted!`,"Your duel has started. Come back and play.");
-  });
-}
-function onHostData(d){
-  if(!G)return;
-  if(d.t==="hello"){G.away=false;render();return}
-  if(d.t==="ready"&&G.phase==="ready"){G.ready[1]=true;return checkReady()}
-  if(d.t==="guess"){const w=String(d.w||"").toLowerCase();
-    if(G.turn===1&&!busy&&(G.phase==="play"||G.phase==="bonus")&&IDS.includes(d.slot)&&G.solved[d.slot]===undefined&&/^[a-z]{5}$/.test(w)&&DICT.has(w))play(d.slot,w);else sendView()}
-  else if(d.t==="keep"&&G.phase==="won")keepGoing();
-  else if(d.t==="reveal"&&(G.phase==="won"||G.phase==="bonus"))reveal();
-  else if(d.t==="again"&&G.phase==="over")rematch();
-}
-function sendView(){
-  if(!conn||!G)return;
-  const sw=v=>v===undefined?null:v^1,over=G.phase==="over",[a,b]=G.P;
-  const solved={};for(const s in G.solved)solved[s]=G.solved[s]^1;
-  const V=seen(),kn={},ks={};for(const k in V){kn[k]=V[k].ch;ks[k]=V[k].st}
-  send({t:"view",gid:G.gid,spell,timer,bank,flag:!!G.flag,memory,fade,left:tick?left:null,turn:G.turn^1,known:kn,ks,solved,winner:sw(G.winner),phase:G.phase,ready:[!!G.ready&&G.ready[1],!!G.ready&&G.ready[0]],count:G.count||0,
-    msg:$("msg").classList.contains("bad")?"":$("msg").textContent,fresh:G.sent||[],ans:over?G.ans:null,
-    P:[{name:b.name,pts:b.pts,h:b.h,bank:b.bank},{name:a.name,pts:a.pts,h:over?a.h:null,bank:a.bank}]});
-}
-// invitations expire; the host can be alerted when someone accepts while they're in another app
-const INVITE_MIN=10;let inviteExp=0,expT=null,titleT=null;
-const baseTitle=document.title;
-function alertMe(title,body){
-  if(!document.hidden)return;
-  clearInterval(titleT);let on=false;titleT=setInterval(()=>{document.title=(on=!on)?title:baseTitle},1000);
-  try{if(window.Notification&&Notification.permission==="granted")new Notification(title,{body,tag:"xwdl"})}catch(e){}
-  if(ME.buzz&&navigator.vibrate)try{navigator.vibrate([150,80,150])}catch(e){}
-}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){clearInterval(titleT);document.title=baseTitle}});
-let saveT=0;
-function saveHost(){if(!G||G.phase==="over"||Date.now()-saveT<400)return;saveT=Date.now();
-  const {sent,fresh,...g}=G;store.set("xwdl-host",{t:Date.now(),code,guestToken,guestName,S,starter,G:g})}
 
-// ---- guest ----
-let rejoinT=null,rejoinTries=0,joinCode="",myToken="",wakeTries=0;
-function joinGame(c,rejoin){
-  joinCode=(c||$("code").value).trim().toUpperCase();
-  if(!/^[A-Z0-9]{4}$/.test(joinCode)){$("code").focus();return}
-  const saved=store.get("xwdl-guest",null);
-  myToken=saved&&saved.code===joinCode?saved.token:Math.random().toString(36).slice(2,12);
-  store.set("xwdl-guest",{code:joinCode,token:myToken,t:Date.now()});
-  netClose();NET="guest";gotView=false;if(!rejoin){G=null;prevPhase=""}
-  closeAll();waitCard((rejoin?"Rejoining ":"Joining ")+joinCode+"…","<p>Connecting to the host's phone.</p>");
-  rejoinTries=0;wakeTries=0;connectGuest();
+// ---- guest: join, decline, and look up an invitation ----
+function joinGame(c){
+  if(!serverReady())return;
+  const code=(c||$("code").value).trim().toUpperCase();
+  if(!/^[A-Z0-9]{4}$/.test(code)){$("code").focus();return}
+  const saved=store.get("xwdl-net",null);
+  netClose();NET="srv";hosting=false;netCode=code;G=null;prevPhase="";lastMv=-1;
+  myToken=saved&&saved.code===code?saved.token:randTok();
+  store.set("xwdl-net",{code,token:myToken,t:Date.now()});
+  closeAll();waitCard("Joining "+code+"…","<p>Contacting the game server.</p>");
+  wsWant=true;rejoin();
 }
-async function connectGuest(){
-  try{await loadPeer()}catch(e){return waitCard("Couldn't connect",`<p>${esc(e.message)}.</p>`)}
-  if(!peer||peer.destroyed){peer=mkPeer();peerWatch(peer);
-    peer.on("error",e=>{const t=e&&e.type;
-      if(t==="peer-unavailable"){if(G)scheduleRejoin(3000);
-        else if(++wakeTries<16){waitCard("Knocking…",`<p>The host's phone isn't answering yet. If they've switched apps, it may wake up when they come back. Still trying…</p>`);setTimeout(()=>{if(!conn&&NET==="guest")connectGuest()},4000)}
-        else waitCard("Couldn't join",`<p>No game is waiting under code ${esc(joinCode)}. The invite may have expired or been cancelled. Ask for a new one.</p>`)}
-      else if(G)scheduleRejoin(3000)});
-    peer.on("open",dial)}
-  else if(peer.open)dial();else try{peer.reconnect()}catch(e){}
-}
-function dial(){
-  const c=peer.connect("xwdl-"+joinCode,{reliable:true,serialization:"json"});
-  c.on("open",()=>{wire(c,onView);startBeat();rejoinTries=0;
-    const hi=()=>send({t:"hello",name:($("n1").value.trim()||"Guest").slice(0,12),token:myToken});hi();
-    let n=0;clearInterval(dial.t);dial.t=setInterval(()=>{if(gotView||conn!==c||++n>15){clearInterval(dial.t);if(!gotView&&n>15)waitCard("No answer","<p>Connected to the host's phone, but it isn't responding. Ask them to check they're on the waiting screen, then try the link again.</p>");return}hi()},2000);
-    if(!G)waitCard("Connected","<p>Waiting for the host to deal…</p>")});
-  c.on("data",d=>{if(d&&d.t==="full")waitCard("Game in progress","<p>That game already has two players.</p>");
-    if(d&&d.t==="expired")waitCard("Invite expired","<p>This invitation has run out. Ask them to send a new one.</p>")});
-}
-function scheduleRejoin(ms){
-  clearTimeout(rejoinT);if(NET!=="guest")return;
-  rejoinT=setTimeout(()=>{if(conn&&conn.open)return;
-    if(++rejoinTries===15)setMsg("Still trying to reach the host. If they've switched apps, it'll reconnect when they come back.");
-    connectGuest();scheduleRejoin(Math.min(10000,3000+rejoinTries*500))},ms);
+function oneShot(code,params,cb){if(!serverReady())return;const s=mkSocket(wsURL(code,params));let done=false;
+  s.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}done=true;cb(m);try{s.close()}catch(x){}};
+  s.onclose=()=>{if(!done)cb(null)};s.onerror=()=>{}}
+function declineInvite(c){
+  const st=$("invStatus");st.hidden=false;st.className="status";st.textContent="Sending your regrets…";
+  oneShot(c,{mode:"decline",name:($("n1b").value.trim()||"Your opponent").slice(0,12)},m=>{st.textContent=m?"Polite refusal sent. They'll get over it. Probably.":"Couldn't reach the server to send your regrets."});
 }
 const okH=h=>{const o=EMPTY();if(h&&typeof h==="object")for(const s of IDS)if(Array.isArray(h[s]))o[s]=h[s].filter(x=>x&&/^[a-z]{5}$/.test(x.w)&&/^[GYX]{5}$/.test(x.fb)).map(x=>({w:x.w,fb:x.fb}));return o};
-let gotView=false;
 function onView(v){
-  if(v.t!=="view")return;gotView=true;
-  $("wait").classList.remove("show");
-  if(!G||G.gid!==v.gid){setDialect(v.spell==="us"?"us":"uk");G={gid:v.gid,sel:"A1",arr:[null,null,null,null,null],fresh:[]};prevPhase="";lastTurnKey="";$("end").classList.remove("show");$("giveBtn").hidden=true}
+  $("wait").classList.remove("show");clearInterval(waitTick);
+  if(!G||G.gid!==v.gid){setDialect(v.spell==="us"?"us":"uk");G={gid:v.gid,sel:"A1",arr:[null,null,null,null,null],fresh:[]};prevPhase="";lastTurnKey="";lastMv=-1;$("end").classList.remove("show");$("giveBtn").hidden=true}
   const known={},vis={};for(const k in v.known||{})if(/^[0-4],[0-4]$/.test(k)&&/^[a-z]$/.test(v.known[k])){known[k]=v.known[k];vis[k]={ch:v.known[k],st:["f1","f2"].includes((v.ks||{})[k])?v.ks[k]:""}}
   const solved={};for(const s of IDS)if(v.solved&&(v.solved[s]===0||v.solved[s]===1))solved[s]=v.solved[s];
   const P=Array.isArray(v.P)&&v.P.length===2?v.P:[{},{}];
-  Object.assign(G,{known,solved,turn:v.turn===0?0:1,winner:v.winner===0||v.winner===1?v.winner:undefined,phase:["ready","play","won","bonus","over"].includes(v.phase)?v.phase:"play",ready:Array.isArray(v.ready)?[!!v.ready[0],!!v.ready[1]]:[false,false],count:+v.count||0,
-    fresh:(v.fresh||[]).filter(k=>/^[0-4],[0-4]$/.test(k)),ans:v.ans&&typeof v.ans==="object"?v.ans:null,away:false,pending:false,flag:!!v.flag,vis,
-    P:[{name:String(P[0].name||"You").slice(0,12),pts:+P[0].pts||0,h:okH(P[0].h),bank:+P[0].bank||0,c:"var(--me)"},{name:String(P[1].name||"Host").slice(0,12),pts:+P[1].pts||0,h:okH(P[1].h),bank:+P[1].bank||0,c:"var(--opp)",remote:true}]});
+  const fresh=v.mv!==lastMv?(v.fresh||[]).filter(k=>/^[0-4],[0-4]$/.test(k)):[];lastMv=v.mv;
+  Object.assign(G,{known,vis,solved,turn:v.turn===0?0:1,winner:v.winner===0||v.winner===1?v.winner:undefined,phase:["ready","play","won","bonus","over"].includes(v.phase)?v.phase:"play",
+    ready:Array.isArray(v.ready)?[!!v.ready[0],!!v.ready[1]]:[false,false],count:+v.count||0,fresh,ans:v.ans&&typeof v.ans==="object"?v.ans:null,
+    away:false,oppAway:!!v.away,pending:false,flag:!!v.flag,
+    P:[{name:String(P[0].name||"You").slice(0,12),pts:+P[0].pts||0,h:okH(P[0].h),bank:+P[0].bank||0,c:"var(--me)"},{name:String(P[1].name||"Them").slice(0,12),pts:+P[1].pts||0,h:okH(P[1].h),bank:+P[1].bank||0,c:"var(--opp)",remote:true}]});
   timer=+v.timer||0;bank=!!v.bank;memory=!!v.memory;fade=!!v.fade;busy=false;
   const cnt=o=>IDS.reduce((n,s)=>n+o[s].length,0);
   if(G.prevH&&cnt(G.P[0].h)>cnt(G.prevH))G.showLast=IDS.find(s=>G.P[0].h[s].length>G.prevH[s].length)||null;
   G.prevH=G.P[0].h;
   stopClock();if(v.left!=null&&timer){left=+v.left;const p=cur();tick=setInterval(()=>{if(left>0)left--;if(bank)p.bank=left;showClock()},1000)}
-  if(v.msg){$("msg").classList.remove("bad");$("msg").textContent=v.msg}
+  if(v.msg){$("msg").classList.remove("bad");$("msg").textContent=String(v.msg)}
   render();
   if(G.phase==="ready")showReady();else if(prevPhase==="ready")$("ready").classList.remove("show");
   if(G.phase!==prevPhase){
@@ -753,15 +686,15 @@ function onView(v){
   }
   prevPhase=G.phase;
 }
-function declineInvite(c){
-  $("invStatus").hidden=false;$("invStatus").className="status";$("invStatus").textContent="Sending your regrets…";
-  loadPeer().then(()=>{
-    const p=mkPeer();
-    p.on("open",()=>{const k=p.connect("xwdl-"+c,{reliable:true,serialization:"json"});k.on("open",()=>{k.send({t:"decline",name:($("n1b").value.trim()||"Your opponent").slice(0,12)});
-      $("invStatus").textContent="Polite refusal sent. They'll get over it. Probably.";setTimeout(()=>{try{p.destroy()}catch(e){}},1500)})});
-    p.on("error",()=>{$("invStatus").textContent="Couldn't reach them. The invite may have expired, which saves you the awkwardness."});
-  }).catch(()=>{$("invStatus").textContent="Couldn't connect to send your regrets."});
+// invitations: alert the host if someone accepts while they're looking at another tab
+let titleT=null;const baseTitle=document.title;
+function alertMe(title,body){
+  if(!document.hidden)return;
+  clearInterval(titleT);let on=false;titleT=setInterval(()=>{document.title=(on=!on)?title:baseTitle},1000);
+  try{if(window.Notification&&Notification.permission==="granted")new Notification(title,{body,tag:"xwdl"})}catch(e){}
+  if(ME.buzz&&navigator.vibrate)try{navigator.vibrate([150,80,150])}catch(e){}
 }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){clearInterval(titleT);document.title=baseTitle}});
 
 // ================= setup, settings, invite screens =================
 function segSet(id,v){[...$(id).children].forEach(x=>x.classList.toggle("on",x.dataset.v===String(v)))}
@@ -771,9 +704,9 @@ function syncSettings(){
   segSet("lockSeg",ME.lock?1:0);segSet("themeSeg",ME.theme);segSet("buzzSeg",ME.buzz?1:0);
   $("timeNote").textContent={"0":"Take as long as you like over each guess.","60":"60 seconds for each guess. Run out and you lose that turn.","20":"20 seconds for each guess: no time to think, just type. Run out and you lose that turn.",bank:"Chess clock: 3 minutes each for the whole game, running only on your own turn. Hit zero and you lose, even if you're ahead."}[S.timer]||"";
   $("diffNote").textContent={normal:"Your earlier guesses at each word stay listed above the keyboard.",challenging:"You see each result once, and it vanishes as soon as you start typing again. Only the board's greens stay.",insane:"Challenging, plus greens on the board fade away after two more turns each, unless their word gets solved. Find a green again to refresh it."}[S.diff];
-  const guest=NET==="guest",live=G&&G.phase!=="over";
+  const guest=NET==="srv",live=G&&G.phase!=="over";
   ["spellSeg","timeSeg","diffSeg","startSeg"].forEach(id=>$(id).classList.toggle("off",guest));
-  $("gameNote").textContent=guest?"The host chose these for this game.":live?"Changes apply to your next game.":"In online games, these go out with your invitation.";
+  $("gameNote").textContent=guest?"These were set when this online game was created.":live?"Changes apply to your next game.":"In online games, these go out with your invitation.";
   $("sumTxt").textContent=[S.spell==="us"?"US":"UK",S.timer==="0"?"No timer":S.timer==="bank"?"Blitz":S.timer+" s turns",{normal:"Normal",challenging:"Challenging",insane:"Insane"}[S.diff],S.starter==0?"You start":"They start"].join(" · ");
 }
 seg("spellSeg",v=>{S.spell=v;store.set("xwdl-game",S);syncSettings()});
@@ -798,48 +731,47 @@ function syncSetup(){
 }
 function showSetup(){closeAll();resumeOffers();syncSetup();$("setup").classList.add("show")}
 function resumeOffers(){
-  const h=store.get("xwdl-host",null),g=store.get("xwdl-guest",null),fresh=x=>x&&Date.now()-x.t<3*3600e3;
-  let html="";
-  const x=`<button class="ghost" id="resX" style="width:100%;margin-top:6px;min-height:38px">Forget it</button>`;
-  if(fresh(h)&&h.G&&h.G.phase!=="over")html+=`<div class="resume"><p>Unfinished game with ${esc(h.guestName)} (code ${esc(h.code)})</p><button class="go me" id="resH">Reopen it</button>${x}</div>`;
-  else if(fresh(g)&&g.code)html+=`<div class="resume"><p>You were playing in game ${esc(g.code)}</p><button class="go me" id="resG">Rejoin</button>${x}</div>`;
+  const g=store.get("xwdl-net",null);let html="";
+  if(g&&g.code&&Date.now()-g.t<6*3600e3)html=`<div class="resume"><p>You have an online game in progress (code ${esc(g.code)})</p><button class="go me" id="resG">Rejoin</button><button class="ghost" id="resX" style="width:100%;margin-top:6px;min-height:38px">Forget it</button></div>`;
   $("resumeBox").innerHTML=html;
-  if($("resH"))$("resH").onclick=()=>{Object.assign(S,h.S);applyGame();starter=h.starter;code=h.code;guestToken=h.guestToken;guestName=h.guestName;mode="online";
-    setDialect(spell);G=h.G;G.fresh=[];G.away=true;lastTurnKey="";hostGame(true)};
   if($("resX"))$("resX").onclick=forgetSaved;
-  if($("resG"))$("resG").onclick=()=>{mode="online";joinGame(g.code,true)};
+  if($("resG"))$("resG").onclick=()=>{mode="online";joinGame(g.code)};
 }
 $("startBtn").onclick=()=>{
   try{store.set("xwdl-name",$("n1").value.trim())}catch(e){}
   if(mode!=="online"){netClose();applyGame();return start()}
-  if(net==="host"){store.del("xwdl-host");hostGame(false)}else joinGame();
+  if(net==="host")hostGame();else joinGame();
 };
 $("readyBtn").onclick=imReady;
 $("handBtn").onclick=()=>{$("hand").classList.remove("show");render()};
-function forgetSaved(){store.del("xwdl-host");store.del("xwdl-guest");resumeOffers()}
-$("newBtn").onclick=()=>{if(shown("setup")){forgetSaved();return}if(G&&G.phase!=="over"&&NET&&!confirmNew())return;netClose();stopClock();busy=false;thinking=false;$("giveBtn").hidden=true;if(NET!=="host")store.del("xwdl-guest");showSetup()};
-function confirmNew(){const b=$("newBtn");if(b.dataset.arm){delete b.dataset.arm;b.textContent="New";store.del("xwdl-host");store.del("xwdl-guest");return true}b.dataset.arm=1;b.textContent="Quit game?";setTimeout(()=>{delete b.dataset.arm;b.textContent="New"},2500);return false}
+function forgetSaved(){store.del("xwdl-net");resumeOffers()}
+$("newBtn").onclick=()=>{if(shown("setup")){forgetSaved();return}if(G&&G.phase!=="over"&&NET&&!confirmNew())return;netClose();stopClock();busy=false;thinking=false;$("giveBtn").hidden=true;showSetup()};
+function confirmNew(){const b=$("newBtn");if(b.dataset.arm){delete b.dataset.arm;b.textContent="New";store.del("xwdl-net");return true}b.dataset.arm=1;b.textContent="Quit game?";setTimeout(()=>{delete b.dataset.arm;b.textContent="New"},2500);return false}
 $("againBtn").onclick=()=>{
-  if(!$("keepBtn").hidden)return NET==="guest"?send({t:"reveal"}):reveal();
-  if(NET==="guest"){$("end").classList.remove("show");setMsg("Asked for a rematch…");return send({t:"again"})}
-  if(NET==="host")return rematch();
+  if(!$("keepBtn").hidden)return NET==="srv"?send({t:"reveal"}):reveal();
+  if(NET==="srv"){$("end").classList.remove("show");setMsg("Rematch!");return send({t:"again"})}
   showSetup()};
-$("keepBtn").onclick=()=>NET==="guest"?send({t:"keep"}):keepGoing();
-$("giveBtn").onclick=()=>NET==="guest"?send({t:"reveal"}):reveal();
+$("keepBtn").onclick=()=>NET==="srv"?send({t:"keep"}):keepGoing();
+$("giveBtn").onclick=()=>NET==="srv"?send({t:"reveal"}):reveal();
 
 // invitation landing page
 function showInvite(c,from,g){
   const [sp,tm,mem,st]=(g||"").split("-");
   const s={spell:sp==="us"?"us":"uk",timer:TIMES[tm]?tm:"0",diff:{n:"normal",c:"challenging",i:"insane","1":"challenging"}[mem]||"normal"};
-  const host=(from||"").trim().slice(0,12)||ANON,exp=+new URLSearchParams(location.search).get("x")*1000,expired=exp&&Date.now()>exp;
-  $("invT").textContent=`${host} has challenged you to a duel!`;
-  const terms=describe(s);
-  $("invTerms").innerHTML=terms.map(t=>`<li>${esc(t)}</li>`).join("");
+  const show=(host,s)=>{$("invT").textContent=`${host||ANON} has challenged you to a duel!`;$("invTerms").innerHTML=describe(s).map(t=>`<li>${esc(t)}</li>`).join("")};
+  show((from||"").trim().slice(0,12),s);
+  const status=(cls,t)=>{const x=$("invStatus");x.hidden=false;x.className="status"+(cls?" no":"");x.textContent=t};
+  oneShot(c,{mode:"peek"},m=>{
+    if(!m)return;
+    if(m.status==="open")show(String(m.host||"").slice(0,12),{spell:m.settings.spell,timer:m.settings.timer,diff:m.settings.diff});
+    else if(m.status==="expired")status(1,"This invitation has expired. Ask them to send a new one.");
+    else if(m.status==="busy")status(1,"This game has already started with someone else.");
+    else if(m.status==="none")status(1,"There's no game waiting under this link. It may have been cancelled.");
+  });
   $("n1b").value=$("n1").value;
   $("accBtn").onclick=()=>{$("n1").value=$("n1b").value.trim();store.set("xwdl-name",$("n1").value);mode="online";joinGame(c)};
   $("decBtn").onclick=()=>declineInvite(c);
   $("invTut").onclick=()=>openTut(()=>$("invite").classList.add("show"));
-  if(expired){$("invStatus").hidden=false;$("invStatus").className="status no";$("invStatus").textContent=`This invitation has expired. Ask ${host} for a new one (you can still try, in case they're waiting).`}
   closeAll();$("invite").classList.add("show");
 }
 
@@ -911,8 +843,8 @@ function demoWin(el){el.onclick=null;
   const K={};[["0","slyly"],["2","privy"],["4","adorn"]].forEach(([r,w])=>[...w].forEach((c,i)=>K[r+","+i]=c));K["1,1"]="u";K["3,1"]="i";
   el.innerHTML=`<div class="score dbar" style="margin:0"><div class="pl on" style="--c:var(--me)"><span>Zoe${pips(3)}</span><b>3</b></div><div class="goal">First to<b>3</b></div><div class="pl" style="--c:var(--opp)"><span>Finn${pips(1)}</span><b>1</b></div></div>
   ${miniBoard(null,K)}<div class="cap">Zoe solved A1, A2 and A3, Finn solved D1. Zoe hit three first, so she wins, even though D2 (L?V?R) is still hidden.</div>`}
-function demoHard(el){el.onclick=null;el.innerHTML=`<div class="mockhdr"><b>CrossWars</b><span class="hb"><span class="ghost">New</span><span class="ghost icon">${$("helpBtn").innerHTML}</span><span class="ghost icon hl">${$("gearBtn").innerHTML}</span></span></div>
-  <div class="cap">↑ The cog, top right</div>
+function demoHard(el){el.onclick=null;el.innerHTML=`<div class="mockcard"><div class="mockhdr"><b>CrossWar!</b><span class="hb"><span class="ghost">New</span><span class="ghost icon">${$("helpBtn").querySelector("svg").outerHTML}</span><span class="ghost icon hl">${$("gearBtn").querySelector("svg").outerHTML}</span></span></div><i></i><i></i><i style="width:60%"></i></div>
+  <div class="cap">↑ The cog sits top right on every screen</div>
   <ul class="terms dbar" style="margin:0"><li>Game: timed turns, blitz, difficulty (normal, challenging, insane), spelling, who starts</li><li>Personal: lock in greens, light or dark, buzz on your turn</li></ul>`}
 
 // ================= toolbar lives in whichever card is showing =================
@@ -958,8 +890,8 @@ applyGame();
 {
   const q=new URLSearchParams(location.search),j=(q.get("join")||"").toUpperCase();
   if(/^[A-Z0-9]{4}$/.test(j)){
-    const g=store.get("xwdl-guest",null);
-    if(g&&g.code===j&&Date.now()-g.t<3*3600e3){mode="online";joinGame(j,true)}   // reopened the same link: just rejoin
+    const g=store.get("xwdl-net",null);
+    if(g&&g.code===j&&Date.now()-g.t<6*3600e3){mode="online";joinGame(j)}   // reopened the same link: just rejoin
     else showInvite(j,q.get("from"),q.get("g"));
     $("code").value=j;net="join";segSet("netSeg","join");
   }else showSetup();
