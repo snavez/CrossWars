@@ -19,7 +19,7 @@ A head-to-head word duel on a crossword grid. Two players race to crack five hid
 
 ## Settings
 
-- **Game** (chosen by whoever creates the game): spelling (UK/NZ or US), timer (off, 60 s or 20 s a turn, or a 3-minute blitz chess clock), difficulty (Normal; Challenging, where your clues vanish after each guess; Insane, where unsolved teals also fade away), and who starts.
+- **Game** (chosen by whoever creates the game): spelling (UK/NZ or US), timer (off, 60 s or 20 s a turn, or a 3-minute blitz chess clock), difficulty (Normal; Challenging, where each result shows for 6 seconds; Insane, where unsolved teals also vanish 45 seconds after they are found), and who starts.
 - **Personal:** lock in teal letters, light or dark theme, buzz on your turn (Android).
 
 ## How it's built

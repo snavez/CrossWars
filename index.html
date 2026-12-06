@@ -85,7 +85,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .priv h2{font-size:13px;margin:0 0 2px;font-weight:800;display:flex;justify-content:space-between;color:var(--mute)}
 .row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-bottom:4px}
 .t{height:30px;display:grid;place-items:center;font-weight:800;text-transform:uppercase;border-radius:4px;font-size:15px;color:#fff}
-#hist{max-height:51px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#hist .row.going{opacity:.25;transition:opacity 1.4s}#hist{max-height:51px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 #hist .row{gap:3px;margin-bottom:3px}#hist .t{height:24px;font-size:13px}
 #input{margin:0}#input .t{height:38px;font-size:20px}
 .t.G{background:var(--g);border:3px solid var(--gb)}.t.Y{background:var(--y);border:2px dashed light-dark(#4a2a00,#fff1dc)}.t.X{background:var(--x);border:1px solid color-mix(in srgb,var(--mute) 45%,transparent)}
@@ -287,7 +287,7 @@ if(!S.diff)S.diff=S.memory?"challenging":"normal";
 let spell="uk",timer=0,bank=false,memory=false,fade=false,starter=1;
 function applyGame(){spell=S.spell;bank=S.timer==="bank";timer=bank?1:+S.timer;memory=S.diff!=="normal";fade=S.diff==="insane";starter=+S.starter}
 const TIMES={"0":"Off","60":"60 s a turn","20":"20 s a turn",bank:"Chess blitz style (3 minutes each for the whole game)"};
-const DIFFS={normal:"Normal",challenging:"Challenging (your oranges are only visible briefly)",insane:"Insane (challenging, and teals fade after two turns each unless their word is solved)"};
+const DIFFS={normal:"Normal",challenging:"Challenging (each result shows for 6 seconds, then it's gone)",insane:"Insane (challenging, and teals vanish from the board 45 seconds after they're found, unless their word is solved)"};
 function describe(s){return [`Spelling: ${s.spell==="us"?"US":"UK"}`,`Timed game: ${TIMES[s.timer]||TIMES["0"]}`,`Difficulty: ${DIFFS[s.diff]||DIFFS.normal}`]}
 function themeApply(){const r=document.documentElement;if(ME.theme==="auto")r.removeAttribute("data-theme");else r.dataset.theme=ME.theme}
 themeApply();
@@ -367,18 +367,21 @@ function timeout(){
 // ---------- entry row: letters sit in their squares; locked greens fill theirs ----------
 // G.arr[i] is a typed letter, "·" (a green square already passed over), or null
 function clr(){if(G)G.arr=[null,null,null,null,null]}
-// the greens everyone can currently see: in insane mode a green fades out 4 turns after it was found, unless its word is solved
+// the teals everyone can currently see: in insane mode a teal fades out LIFE ms after it was found, unless its word is solved
+const LIFE=45e3,SHOW=6e3;
 function seen(){
-  if(!G)return {};if(G.vis)return G.vis;
-  const o={};
+  if(!G)return {};
+  const o={},now=Date.now();G.kexp=G.kexp||{};
   for(const k in G.known){
     const [r,c]=k.split(",").map(Number),locked=slotsAt(r,c).some(x=>G.solved[x]!==undefined);
     if(!fade||locked){o[k]={ch:G.known[k],st:""};continue}
-    const age=(G.tc||0)-((G.kt||{})[k]||0);if(age>=4)continue;
-    o[k]={ch:G.known[k],st:age>=3?"f2":age>=2?"f1":""};
+    const left=(G.kexp[k]||0)-now;if(left<=0)continue;
+    o[k]={ch:G.known[k],st:left<8e3?"f2":left<20e3?"f1":""};
   }
   return o;
 }
+let fadeSig="";setInterval(()=>{if(!G||!(fade||memory)||G.phase==="over")return;const V=seen(),sh=Date.now()-(G.showAt||0);
+  const sig=Object.keys(V).map(k=>k+V[k].st).join()+"|"+(G.showLast?(sh<SHOW-1500?1:sh<SHOW?2:3):0);if(sig!==fadeSig){fadeSig=sig;render()}},400);
 function greensFor(slot){const v=seen();return SLOTS[slot].map(([r,c])=>(v[r+","+c]||{}).ch||"")}
 const isL=x=>x&&x!=="·";
 function reconcile(){
@@ -439,9 +442,9 @@ function render(){
   $("board").innerHTML=h;G.sent=G.fresh;G.fresh=[];
   // private history
   $("mineTitle").textContent=`${v.name}'s guesses · ${G.sel}`;
-  const all=v.h[G.sel]||[],hist=memory?(G.showLast===G.sel?all.slice(-1):[]):all;
+  const all=v.h[G.sel]||[],shown=Date.now()-(G.showAt||0),hist=memory?(G.showLast===G.sel&&shown<SHOW?all.slice(-1):[]):all;
   $("cnt").textContent=all.length?all.length+" guess"+(all.length>1?"es":""):"";
-  $("hist").innerHTML=hist.length?hist.map(x=>`<div class="row">${[...x.w].map((ch,i)=>`<div class="t ${x.fb[i]}">${esc(ch)}</div>`).join("")}</div>`).join(""):`<div class="empty">${memory&&all.length?"Memory mode: it's all in your head now.":`No guesses at ${G.sel} yet.`}</div>`;
+  $("hist").innerHTML=hist.length?hist.map(x=>`<div class="row${memory&&shown>SHOW-1500?" going":""}">${[...x.w].map((ch,i)=>`<div class="t ${x.fb[i]}">${esc(ch)}</div>`).join("")}</div>`).join(""):`<div class="empty">${memory&&all.length?"Memory mode: it's all in your head now.":`No guesses at ${G.sel} yet.`}</div>`;
   $("hist").scrollTop=1e5;
   $("input").innerHTML=G.solved[G.sel]!==undefined?"":entry().map(x=>`<div class="t in ${x.k}">${esc(x.ch)}</div>`).join("");
   // keyboard colours from the viewer's own guesses at this word
@@ -471,7 +474,7 @@ function key(k){
   if(!G||G.phase==="over"||(busy&&!thinking)||G.solved[G.sel]!==undefined||G.pending)return;
   if(k==="enter")return submit();
   if(k==="del")delLetter();
-  else if(/^[a-z]$/.test(k)){typeLetter(k);G.showLast=null}
+  else if(/^[a-z]$/.test(k))typeLetter(k);
   render();
 }
 function shake(t){const i=$("input");i.classList.remove("shake");void i.offsetWidth;i.classList.add("shake");
@@ -487,10 +490,10 @@ function submit(){
 }
 function play(slot,w){
   stopClock();
-  const p=cur(),fb=score(G.ans[slot],w),before=seen();let news=0;G.tc=(G.tc||0)+1;G.kt=G.kt||{};
+  const p=cur(),fb=score(G.ans[slot],w),before=seen();let news=0;
   p.h[slot].push({w,fb});
-  if(!p.bot&&!p.remote){G.showLast=slot;clr()}
-  SLOTS[slot].forEach(([r,c],i)=>{const k=r+","+c;if(fb[i]!=="G")return;G.known[k]=w[i];G.kt[k]=G.tc;if(!before[k]){G.fresh.push(k);news++}});
+  if(!p.bot&&!p.remote){G.showLast=slot;G.showAt=Date.now();clr()}
+  SLOTS[slot].forEach(([r,c],i)=>{const k=r+","+c;if(fb[i]!=="G")return;G.known[k]=w[i];if(!before[k]){G.kexp[k]=Date.now()+LIFE;G.fresh.push(k);news++}});
   let txt=`<strong>${esc(p.name)}</strong> guessed · ${news?news+" new teal"+(news>1?"s":""):"no new teals"}`;
   if(G.note){txt=G.note+" · "+txt;G.note=""}
   if(fb==="GGGGG"){G.solved[slot]=G.turn;p.pts++;txt=`<strong>${esc(p.name)}</strong> solved a word!`}
@@ -590,7 +593,7 @@ class LoopSocket{ // test-only stand-in for WebSocket, talks to a test harness p
   close(){if(this.readyState===3)return;this.readyState=3;this.bc.postMessage({to:"srv",from:this.id,k:"close"});setTimeout(()=>this.onclose&&this.onclose({}),0)}
 }
 const mkSocket=url=>LOOP?new LoopSocket(url):new WebSocket(url);
-if(LOOP)window.__T={G:()=>G,drop:()=>{try{ws&&ws.close()}catch(e){}}};
+if(LOOP)window.__T={G:()=>G,W:()=>WORDS,drop:()=>{try{ws&&ws.close()}catch(e){}}};
 function serverReady(){if(LOOP||/^https?:\/\//.test(SERVER))return true;waitCard("Online play isn't set up yet","<p>The game server's address hasn't been added to this page yet.</p>");return false}
 
 function wsOpen(params){
@@ -686,18 +689,18 @@ const okH=h=>{const o=EMPTY();if(h&&typeof h==="object")for(const s of IDS)if(Ar
 function onView(v){
   $("wait").classList.remove("show");clearInterval(waitTick);
   if(!G||G.gid!==v.gid){setDialect(v.spell==="us"?"us":"uk");G={gid:v.gid,sel:"A1",arr:[null,null,null,null,null],fresh:[]};prevPhase="";lastTurnKey="";lastMv=-1;$("end").classList.remove("show");$("giveBtn").hidden=true}
-  const known={},vis={};for(const k in v.known||{})if(/^[0-4],[0-4]$/.test(k)&&/^[a-z]$/.test(v.known[k])){known[k]=v.known[k];vis[k]={ch:v.known[k],st:["f1","f2"].includes((v.ks||{})[k])?v.ks[k]:""}}
+  const known={},kexp={},t0=Date.now();for(const k in v.known||{})if(/^[0-4],[0-4]$/.test(k)&&/^[a-z]$/.test(v.known[k])){known[k]=v.known[k];const l=+((v.kl||{})[k]);kexp[k]=t0+(l>0?l:LIFE)}
   const solved={};for(const s of IDS)if(v.solved&&(v.solved[s]===0||v.solved[s]===1))solved[s]=v.solved[s];
   const P=Array.isArray(v.P)&&v.P.length===2?v.P:[{},{}];
   const fresh=v.mv!==lastMv?(v.fresh||[]).filter(k=>/^[0-4],[0-4]$/.test(k)):[];lastMv=v.mv;
-  Object.assign(G,{known,vis,solved,turn:v.turn===0?0:1,winner:v.winner===0||v.winner===1?v.winner:undefined,phase:["ready","play","won","bonus","over"].includes(v.phase)?v.phase:"play",
+  Object.assign(G,{known,kexp,solved,turn:v.turn===0?0:1,winner:v.winner===0||v.winner===1?v.winner:undefined,phase:["ready","play","won","bonus","over"].includes(v.phase)?v.phase:"play",
     ready:Array.isArray(v.ready)?[!!v.ready[0],!!v.ready[1]]:[false,false],count:+v.count||0,fresh,ans:v.ans&&typeof v.ans==="object"?v.ans:null,
     away:false,oppAway:!!v.away,pending:false,flag:!!v.flag,settings:okSet(v.settings),
     proposal:v.proposal&&okSet(v.proposal.s)?{mine:!!v.proposal.mine,s:okSet(v.proposal.s)}:null,answer:v.answer&&okSet(v.answer.s)?{mine:!!v.answer.mine,ok:!!v.answer.ok,s:okSet(v.answer.s)}:null,
     P:[{name:String(P[0].name||"You").slice(0,12),pts:+P[0].pts||0,h:okH(P[0].h),bank:+P[0].bank||0,c:"var(--me)"},{name:String(P[1].name||"Them").slice(0,12),pts:+P[1].pts||0,h:okH(P[1].h),bank:+P[1].bank||0,c:"var(--opp)",remote:true}]});
   timer=+v.timer||0;bank=!!v.bank;memory=!!v.memory;fade=!!v.fade;busy=false;
   const cnt=o=>IDS.reduce((n,s)=>n+o[s].length,0);
-  if(G.prevH&&cnt(G.P[0].h)>cnt(G.prevH))G.showLast=IDS.find(s=>G.P[0].h[s].length>G.prevH[s].length)||null;
+  if(G.prevH&&cnt(G.P[0].h)>cnt(G.prevH)){G.showLast=IDS.find(s=>G.P[0].h[s].length>G.prevH[s].length)||null;G.showAt=Date.now()}
   G.prevH=G.P[0].h;
   stopClock();if(v.left!=null&&timer){left=+v.left;const p=cur();tick=setInterval(()=>{if(left>0)left--;if(bank)p.bank=left;showClock()},1000)}
   if(v.msg){$("msg").classList.remove("bad");$("msg").textContent=String(v.msg)}
@@ -727,7 +730,7 @@ function syncSettings(){
   segSet("spellSeg",S.spell);segSet("timeSeg",S.timer);segSet("diffSeg",S.diff);segSet("startSeg",S.starter);
   segSet("lockSeg",ME.lock?1:0);segSet("themeSeg",ME.theme);segSet("buzzSeg",ME.buzz?1:0);
   $("timeNote").textContent={"0":"Take as long as you like over each guess.","60":"60 seconds for each guess. Run out and you lose that turn.","20":"20 seconds for each guess: no time to think, just type. Run out and you lose that turn.",bank:"Chess clock: 3 minutes each for the whole game, running only on your own turn. Hit zero and you lose, even if you're ahead."}[S.timer]||"";
-  $("diffNote").textContent={normal:"Your earlier guesses at each word stay listed above the keyboard.",challenging:"You see each result once, and it vanishes as soon as you start typing again. Only the board's teals stay.",insane:"Challenging, plus teals on the board fade away after two more turns each, unless their word gets solved. Find a teal again to refresh it."}[S.diff];
+  $("diffNote").textContent={normal:"Your earlier guesses at each word stay listed above the keyboard.",challenging:"Each result shows for 6 seconds, then it's gone, keyboard colours too. Only the board's teals stay.",insane:"Challenging, plus each teal fades off the board 45 seconds after it's found, unless its word gets solved. Once it has gone, finding it again brings it back."}[S.diff];
   const guest=NET==="srv"&&!proposing,live=G&&G.phase!=="over";
   ["spellSeg","timeSeg","diffSeg"].forEach(id=>$(id).classList.toggle("off",guest));
   $("startSeg").classList.toggle("off",NET==="srv");
