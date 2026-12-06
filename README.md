@@ -1,14 +1,14 @@
 # CrossWars
 
-A head-to-head word duel: Wordle meets the crossword. Two players race to crack five hidden words that cross each other in a grid.
+A head-to-head word duel on a crossword grid. Two players race to crack five hidden words that cross each other in a grid.
 
 **Play:** https://snavez.github.io/CrossWars
 
 ## How it works
 
 - Five hidden 5-letter words: three across (A1–A3) and two down (D1, D2). Each down word crosses all three across words.
-- Players take turns guessing any word. You get full Wordle feedback (green, yellow, grey) for your own guess.
-- **Only greens are shared.** They land on the common board for both players. Your yellows, greys, and even the word you guessed stay private, so a good guess can help your opponent too.
+- Players take turns guessing any word. You get full feedback on your own guess: teal (bold edge) for the right letter in the right spot, orange (dashed edge) for a letter elsewhere in the word, dark (faint edge) for a letter not in it.
+- **Only teals are shared.** They land on the common board for both players. Your oranges, darks, and even the word you guessed stay private, so a good guess can help your opponent too.
 - Solve a word to score it. **First to three wins.** After that you can keep going to crack the rest for the final tally, or reveal the answers.
 
 ## Ways to play
@@ -19,8 +19,8 @@ A head-to-head word duel: Wordle meets the crossword. Two players race to crack 
 
 ## Settings
 
-- **Game** (chosen by whoever creates the game): spelling (UK/NZ or US), timer (off, 60 s or 20 s a turn, or a 3-minute blitz chess clock), difficulty (Normal; Challenging, where your clues vanish after each guess; Insane, where unsolved greens also fade away), and who starts.
-- **Personal:** lock in green letters, light or dark theme, buzz on your turn (Android).
+- **Game** (chosen by whoever creates the game): spelling (UK/NZ or US), timer (off, 60 s or 20 s a turn, or a 3-minute blitz chess clock), difficulty (Normal; Challenging, where each result shows for 6 seconds; Insane, where unsolved teals also vanish 45 seconds after they are found), and who starts.
+- **Personal:** lock in teal letters, light or dark theme, buzz on your turn (Android).
 
 ## How it's built
 

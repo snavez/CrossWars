@@ -3,7 +3,9 @@
 // (see worker.js), but has no Cloudflare-specific code so it can be tested anywhere.
 import DATA from "./words.js";
 
-const IDS = ["A1", "A2", "A3", "D1", "D2"], WIN = 3, BANK = 180, INVITE_MS = 15 * 60e3, FADE = 4;
+const IDS = ["A1", "A2", "A3", "D1", "D2"], WIN = 3, BANK = 180, INVITE_MS = 15 * 60e3;
+// insane mode: a teal stays on the board this long after it is found (ms), unless its word is solved
+export const LIFE = 45e3;
 const row = r => [0, 1, 2, 3, 4].map(c => [r, c]), col = c => [0, 1, 2, 3, 4].map(r => [r, c]);
 const SLOTS = { A1: row(0), A2: row(2), A3: row(4), D1: col(1), D2: col(3) };
 const slotsAt = (r, c) => IDS.filter(s => SLOTS[s].some(([a, b]) => a === r && b === c));
@@ -131,8 +133,8 @@ export class Room {
     for (const k in g.known) {
       const [r, c] = k.split(",").map(Number), locked = slotsAt(r, c).some(x => g.solved[x] !== undefined);
       if (!fade || locked) { o[k] = { ch: g.known[k], st: "" }; continue; }
-      const age = g.tc - (g.kt[k] || 0); if (age >= FADE) continue;
-      o[k] = { ch: g.known[k], st: age >= 3 ? "f2" : age >= 2 ? "f1" : "" };
+      const left = (g.kt[k] || 0) + LIFE - this.now(); if (left <= 0) continue;
+      o[k] = { ch: g.known[k], st: left < 8e3 ? "f2" : left < 20e3 ? "f1" : "", left };
     }
     return o;
   }
@@ -145,8 +147,8 @@ export class Room {
     g.tc++; g.mv++; g.fresh = [];
     g.P[seat].h[slot].push({ w, fb });
     let news = 0;
-    SLOTS[slot].forEach(([r, c], i) => { const k = r + "," + c; if (fb[i] !== "G") return; g.known[k] = w[i]; g.kt[k] = g.tc; if (!before[k]) { g.fresh.push(k); news++; } });
-    g.msg = `${name} guessed · ${news ? news + " new green" + (news > 1 ? "s" : "") : "no new greens"}`;
+    SLOTS[slot].forEach(([r, c], i) => { const k = r + "," + c; if (fb[i] !== "G") return; g.known[k] = w[i]; if (!before[k]) { g.kt[k] = this.now(); g.fresh.push(k); news++; } });
+    g.msg = `${name} guessed · ${news ? news + " new teal" + (news > 1 ? "s" : "") : "no new teals"}`;
     if (fb === "GGGGG") { g.solved[slot] = seat; g.P[seat].pts++; g.msg = `${name} solved a word!`; }
     if (IDS.every(s => g.solved[s] !== undefined)) { if (g.winner == null) g.winner = seat; return this.finish(); }
     if (g.winner == null && g.P[seat].pts >= WIN) { g.winner = seat; g.turn ^= 1; st.phase = "won"; g.deadline = 0; this.save(); return this.broadcast(); }
@@ -186,8 +188,8 @@ export class Room {
     const st = this.st, g = st.game, s = st.settings, now = this.now(), rel = v => (v == null ? null : v ^ seat);
     if (st.phase === "lobby" || st.phase === "expired" || !g)
       return { t: "lobby", code: st.code, phase: st.phase, exp: st.exp, left: Math.max(0, Math.ceil((st.exp - now) / 1000)), declined: st.declined, settings: s, host: st.seats[0].name };
-    const vis = this.seen(), known = {}, ks = {};
-    for (const k in vis) { known[k] = vis[k].ch; ks[k] = vis[k].st; }
+    const vis = this.seen(), known = {}, ks = {}, kl = {};
+    for (const k in vis) { known[k] = vis[k].ch; ks[k] = vis[k].st; if (vis[k].left != null) kl[k] = Math.round(vis[k].left); }
     const solved = {}; for (const k in g.solved) solved[k] = g.solved[k] ^ seat;
     const over = st.phase === "over", live = st.phase === "play" && g.deadline;
     const bankOf = i => (live && i === g.turn && s.timer === "bank" ? Math.max(0, Math.ceil((g.deadline - now) / 1000)) : g.P[i].bank);
@@ -196,7 +198,7 @@ export class Room {
       t: "view", gid: g.gid, code: st.code, spell: s.spell, timer: s.timer === "bank" ? 1 : +s.timer, bank: s.timer === "bank",
       memory: s.diff !== "normal", fade: s.diff === "insane", flag: g.flag, phase: st.phase,
       left: live ? Math.max(0, Math.ceil((g.deadline - now) / 1000)) : null,
-      turn: rel(g.turn), known, ks, solved, winner: rel(g.winner), ready: [g.ready[me], g.ready[them]],
+      turn: rel(g.turn), known, ks, kl, solved, winner: rel(g.winner), ready: [g.ready[me], g.ready[them]],
       count: st.phase === "ready" && g.goAt ? Math.max(1, Math.ceil((g.goAt - now) / 1000)) : 0,
       settings: { spell: s.spell, timer: s.timer, diff: s.diff },
       proposal: st.proposal ? { mine: st.proposal.from === seat, s: st.proposal.s } : null,
