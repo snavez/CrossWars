@@ -39,6 +39,8 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .pl{border:2px solid var(--line);border-radius:10px;padding:1px 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center;font-weight:700;opacity:.5;transition:opacity .2s}
 .pl.on{opacity:1;border-color:var(--c);box-shadow:inset 0 -4px 0 var(--c)}
 .pl b{font-size:21px;font-weight:900}
+.pl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:100%}
+.dbar .pl{font-size:13px;padding:1px 8px}
 .pl .clock{font-size:13px;color:var(--mute)}
 .turnbar{flex:none;display:flex;justify-content:center;align-items:center;gap:10px;min-height:36px;border-radius:10px;margin:5px 0 2px;font-weight:900;font-size:15px;background:var(--key);color:var(--mute);transition:background .25s,color .25s}
 .turnbar.mine{background:var(--me);color:#fff;font-size:18px;letter-spacing:.03em}
@@ -441,7 +443,7 @@ function render(){
   if(G.solved[G.sel]!==undefined){const f=IDS.find(s=>G.solved[s]===undefined);if(f&&f!==G.sel){G.sel=f;clr()}}
   reconcile();
   // scores
-  const pill=(p,i)=>`<div class="pl ${i===G.turn&&(G.phase==="play"||G.phase==="bonus")?"on":""} ${G.winner===i&&G.phase!=="bonus"?"champ":""}" id="pl${i}" style="--c:${p.c}"><span>${esc(p.name)}<span class="pips">${[0,1,2].map(n=>`<i class="${p.pts>n?"on":""}"></i>`).join("")}</span>${bank&&!p.bot&&i!==G.turn?`<span class="clock">${fmt(Math.max(0,p.bank))}</span>`:""}</span><b>${p.pts}</b></div>`;
+  const pill=(p,i)=>`<div class="pl ${i===G.turn&&(G.phase==="play"||G.phase==="bonus")?"on":""} ${G.winner===i&&G.phase!=="bonus"?"champ":""}" id="pl${i}" style="--c:${p.c}"><span><span class="nm">${esc(p.name)}</span><span class="pips">${[0,1,2].map(n=>`<i class="${p.pts>n?"on":""}"></i>`).join("")}</span>${bank&&!p.bot&&i!==G.turn?`<span class="clock">${fmt(Math.max(0,p.bank))}</span>`:""}</span><b>${p.pts}</b></div>`;
   $("score").innerHTML=pill(G.P[0],0)+`<div class="goal" title="First to solve three words wins">First to<b>3</b></div>`+pill(G.P[1],1);
   // turn bar
   const tb=$("turnbar"),mine=myTurn()||(G.turn===viewer()&&mode!=="pass"&&!cur().bot&&!cur().remote&&G.phase!=="over"&&!G.away);
@@ -927,15 +929,15 @@ function demoPrivate(el){
   el.onclick=null;let v="you";const known={"0,1":"r","0,4":"e"};
   const draw=()=>{el.innerHTML=`<div class="dseg"><button class="dbtn ${v==="you"?"on":""}" data-v="you">What you see</button><button class="dbtn ${v==="them"?"on":""}" data-v="them">What they see</button></div>`+
     (v==="you"?`<div class="drow">${[..."crane"].map((c,i)=>`<div class="t ${"XGYXG"[i]}">${c}</div>`).join("")}</div>${miniBoard("A1",known)}`:
-    `<div class="cap" style="font-weight:700">"Zoe guessed · 2 new teals"</div>${miniBoard(null,known)}<div class="cap">No word, no oranges, no darks.</div>`)};
+    `<div class="cap" style="font-weight:700">"OctorDoctopus guessed · 2 new teals"</div>${miniBoard(null,known)}<div class="cap">No word, no oranges, no darks.</div>`)};
   draw();el.onclick=e=>{const b=e.target.closest("[data-v]");if(b){v=b.dataset.v;draw()}};
 }
 function demoTurns(el){
   el.onclick=null;let n=0;
   const S4=[
     {bar:["mine","Your turn","0:42"],row:[..."stare"].map(c=>[c,"f"]),cap:"Your turn: the bar is blue and the board is outlined in blue. Press Enter to fire your guess."},
-    {bar:["opp","Finn is guessing…","0:58"],row:[..."cloth"].map(c=>[c,"f"]),cap:"Now it's Finn's turn: the bar goes red. You don't have to wait: type your next guess (CLOTH) so it's ready to go."},
-    {bar:["opp","Finn is guessing…","0:31"],row:[["c","f"],["l","f"],["a","lock"],["t","f"],["h","f"]],cap:"Finn's guess finds an A in 3rd place. If you lock in teals, the A takes that square and your O is knocked out (a red message says so). With it off, the O would turn red instead."},
+    {bar:["opp","Mr_Kerosene is guessing…","0:58"],row:[..."cloth"].map(c=>[c,"f"]),cap:"Now it's Mr_Kerosene's turn: the bar goes red. You don't have to wait: type your next guess (CLOTH) so it's ready to go."},
+    {bar:["opp","Mr_Kerosene is guessing…","0:31"],row:[["c","f"],["l","f"],["a","lock"],["t","f"],["h","f"]],cap:"Mr_Kerosene's guess finds an A in 3rd place. If you lock in teals, the A takes that square and your O is knocked out (a red message says so). With it off, the O would turn red instead."},
     {bar:["mine","Your turn","0:42"],row:[..."clash"].map((c,i)=>[c,i===2?"lock":"f"]),cap:"Your turn again. A big 'Your turn' flashes up. Fix the word (CLASH) and press Enter."},
   ];
   const draw=()=>{const x=S4[n];el.innerHTML=`<div class="turnbar dbar ${x.bar[0]}"><span>${x.bar[1]}</span><span class="clock">${x.bar[2]}</span></div>
@@ -947,8 +949,8 @@ function demoTurns(el){
 function demoWin(el){el.onclick=null;
   const pips=n=>`<span class="pips">${[0,1,2].map(i=>`<i class="${n>i?"on":""}"></i>`).join("")}</span>`;
   const K={};[["0","slyly"],["2","privy"],["4","adorn"]].forEach(([r,w])=>[...w].forEach((c,i)=>K[r+","+i]=c));K["1,1"]="u";K["3,1"]="i";
-  el.innerHTML=`<div class="score dbar" style="margin:0"><div class="pl on" style="--c:var(--me)"><span>Zoe${pips(3)}</span><b>3</b></div><div class="goal">First to<b>3</b></div><div class="pl" style="--c:var(--opp)"><span>Finn${pips(1)}</span><b>1</b></div></div>
-  ${miniBoard(null,K)}<div class="cap">Zoe solved A1, A2 and A3, Finn solved D1. Zoe hit three first, so she wins, even though D2 (L?V?R) is still hidden.</div>`}
+  el.innerHTML=`<div class="score dbar" style="margin:0"><div class="pl on" style="--c:var(--me)"><span><span class="nm">OctorDoctopus</span>${pips(3)}</span><b>3</b></div><div class="goal">First to<b>3</b></div><div class="pl" style="--c:var(--opp)"><span><span class="nm">Mr_Kerosene</span>${pips(1)}</span><b>1</b></div></div>
+  ${miniBoard(null,K)}<div class="cap">Three words first: the octopus wins, even with D2 (L?V?R) still hidden.</div>`}
 function demoHard(el){el.onclick=null;el.innerHTML=`<div class="mockcard"><div class="mockhdr"><b>CrossWar!</b><span class="hb"><span class="ghost">New</span><span class="ghost icon">${$("helpBtn").querySelector("svg").outerHTML}</span><span class="ghost icon hl">${$("gearBtn").querySelector("svg").outerHTML}</span></span></div><i></i><i></i><i style="width:60%"></i></div>
   <div class="cap">↑ The cog sits top right on every screen</div>
   <ul class="terms dbar" style="margin:0"><li>Game: timed turns, blitz, difficulty (normal, challenging, insane), spelling, who starts</li><li>Personal: lock in teals, light or dark, buzz on your turn</li></ul>`}
