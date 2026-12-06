@@ -13,7 +13,7 @@
    PICTURE: the # grid itself, large, with tiles that turn teal when anyone lands a letter.
    COLOUR and TYPE: newsprint white / ink black; teal / orange / slate tiles, told apart by outline too (bold / dashed / faint); blue for you, coral for them. Libre Franklin heavy.
    LAYOUT: one column sized to the screen: scores, turn bar, grid, your private guesses, keyboard. */
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141414);--ink:light-dark(#111,#f1f0ec);--mute:light-dark(#6d6a63,#9a978f);--line:light-dark(#111,#e9e7e1);--cell:light-dark(#fff,#1f1f1f);--g:#138a7e;--y:#e5850b;--x:light-dark(#5a636e,#1d2024);--gb:light-dark(#0b4f48,#bff0e8);--key:light-dark(#e3e1da,#333);--me:#2c6be0;--opp:#e2553f;--bad:#d93a2b;--vh:100dvh}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#141414);--ink:light-dark(#111,#f1f0ec);--mute:light-dark(#6d6a63,#9a978f);--line:light-dark(#111,#e9e7e1);--cell:light-dark(#fff,#1f1f1f);--g:#138a7e;--y:#e5850b;--x:light-dark(#5a636e,#1d2024);--gb:light-dark(#0b4f48,#bff0e8);--key:light-dark(#e3e1da,#333);--me:#2c6be0;--opp:#c9304a;--bad:#d93a2b;--vh:100dvh}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{touch-action:manipulation}
@@ -44,6 +44,7 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 .turnbar.mine{background:var(--me);color:#fff;font-size:18px;letter-spacing:.03em}
 .turnbar.mine .clock{color:#fff}
 .turnbar.opp{background:var(--opp);color:#fff}.turnbar.opp .clock{color:#fff}
+.turnbar.won{background:var(--c);color:#fff}
 .turnbar.idle{background:none;border:2px dashed var(--key)}
 .clock{font-variant-numeric:tabular-nums;font-weight:900}
 .clock.low{color:var(--bad)!important}
@@ -111,6 +112,23 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 @media (max-height:540px){.k{--kh:32px}#hist{display:none}}
 </style>
 <div class="kb" id="kb"></div>
+<div class="finpanel" id="end"><h3 id="endT"></h3><p id="endR"></p><div class="status" id="propStatus" hidden></div>
+<div class="dbtns"><button class="go me" id="keepBtn" hidden>Keep playing</button><button class="go" id="logBtn" hidden>Show guesses</button><button class="go" id="againBtn">Play again</button><button class="go alt" id="chgBtn" hidden>Change settings</button></div></div>
+<style>
+.finpanel{display:none;flex:none;width:100%;max-width:420px;margin:6px auto 0;text-align:center}
+.finpanel.show{display:block}
+body:has(.finpanel.show) .priv,body:has(.finpanel.show) .kb{display:none}
+.finpanel h3{margin:2px 0 0;font-size:22px;font-weight:900}
+.finpanel p{margin:4px 0 0;font-size:14px;color:var(--mute);line-height:1.4}
+.dbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.dbtns .go{margin:0;min-height:48px;font-size:16px}
+.dbtns .go:only-child,.dbtns .go.wide{grid-column:1/-1}
+.c.rv{background:var(--cell);color:var(--mute);border:2px dashed var(--mute)}
+.pl.champ{opacity:1;border-color:var(--c);animation:champ 1.2s ease-in-out infinite alternate}
+@keyframes champ{from{box-shadow:0 0 0 0 var(--c)}to{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 35%,transparent)}}
+#fw{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:4;image-rendering:pixelated}
+@media (prefers-reduced-motion:reduce){.pl.champ{animation:none;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 35%,transparent)}}
+</style>
 </div>
 
 <style>
@@ -197,7 +215,17 @@ h1{font-size:22px;line-height:1.05;margin:0;font-weight:900;letter-spacing:-.02e
 <div class="ov" id="ready"><div class="card keeptitle" style="text-align:center"><h3 id="readyT">Ready?</h3><div id="readyB"></div><button class="go me" id="readyBtn">I'm ready</button></div></div>
 <div class="ov" id="hand"><div class="card"><h3 id="handT"></h3><p>Pass the device. Tap when only they are looking.</p><button class="go" id="handBtn">I'm ready</button></div></div>
 <div class="ov" id="wait"><div class="card"><h3 id="waitT">Connecting…</h3><div id="waitB"></div><button class="go alt" id="waitX">Cancel</button></div></div>
-<div class="ov" id="end"><div class="card"><h3 id="endT"></h3><div class="rev" id="endR"></div><div class="status" id="propStatus" hidden></div><button class="go" id="keepBtn" hidden>Keep guessing the rest</button><button class="go alt" id="chgBtn" hidden>Change settings for the rematch</button><button class="go alt" id="againBtn">Play again</button></div></div>
+<div class="ov" id="log"><div class="card"><h3>Every guess, in order</h3><div class="lkey" id="logKey"></div><div id="logB"></div><button class="go alt" id="logX">Back to the board</button></div></div>
+<style>
+.lkey{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;font-weight:700;margin:2px 0 8px;align-items:center}
+.lkey span{display:flex;align-items:center;gap:6px}
+.who{font-style:normal;flex:none;width:26px;height:24px;border-radius:6px;background:var(--c);color:#fff;font-weight:900;font-size:12px;display:grid;place-items:center;text-transform:uppercase}
+.lw{margin-top:12px}.lw h4{margin:0 0 5px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.lw h4 b{letter-spacing:.08em}.lw h4 span{color:var(--mute);font-weight:700}
+.lrow{display:flex;gap:6px;align-items:center;margin-bottom:4px;padding-left:6px;border-left:4px solid var(--c)}
+.lrow .row{flex:1;margin:0;gap:3px}.lrow .t{height:26px;font-size:14px}
+.lnone{font-size:13px;color:var(--mute)}
+</style>
 <div class="ov" id="prop"><div class="card"><h3>New settings?</h3><p id="propT"></p><ul class="terms" id="propList"></ul>
 <button class="go me" id="propYes">Accept</button><button class="go alt" id="propNo">Keep things as they are</button></div></div>
 
@@ -300,7 +328,7 @@ const viewer=()=>mode==="pass"?G.turn:0;
 const myTurn=()=>G&&(G.phase==="play"||G.phase==="bonus")&&G.turn===viewer()&&!cur().bot&&!cur().remote&&!busy;
 const overlayOpen=()=>[...document.querySelectorAll(".ov")].some(o=>o.classList.contains("show"));
 
-function start(){
+function start(){$("end").classList.remove("show");fwRun++;
   setDialect(spell);stopClock();
   const bot=mode==="easy"||mode==="hard";
   const n1=$("n1").value.trim()||"Player 1",n2=bot?"Computer":($("n2").value.trim()||"Player 2");
@@ -413,19 +441,20 @@ function render(){
   if(G.solved[G.sel]!==undefined){const f=IDS.find(s=>G.solved[s]===undefined);if(f&&f!==G.sel){G.sel=f;clr()}}
   reconcile();
   // scores
-  const pill=(p,i)=>`<div class="pl ${i===G.turn&&(G.phase==="play"||G.phase==="bonus")?"on":""}" style="--c:${p.c}"><span>${esc(p.name)}<span class="pips">${[0,1,2].map(n=>`<i class="${p.pts>n?"on":""}"></i>`).join("")}</span>${bank&&!p.bot&&i!==G.turn?`<span class="clock">${fmt(Math.max(0,p.bank))}</span>`:""}</span><b>${p.pts}</b></div>`;
+  const pill=(p,i)=>`<div class="pl ${i===G.turn&&(G.phase==="play"||G.phase==="bonus")?"on":""} ${G.winner===i&&G.phase!=="bonus"?"champ":""}" id="pl${i}" style="--c:${p.c}"><span>${esc(p.name)}<span class="pips">${[0,1,2].map(n=>`<i class="${p.pts>n?"on":""}"></i>`).join("")}</span>${bank&&!p.bot&&i!==G.turn?`<span class="clock">${fmt(Math.max(0,p.bank))}</span>`:""}</span><b>${p.pts}</b></div>`;
   $("score").innerHTML=pill(G.P[0],0)+`<div class="goal" title="First to solve three words wins">First to<b>3</b></div>`+pill(G.P[1],1);
   // turn bar
   const tb=$("turnbar"),mine=myTurn()||(G.turn===viewer()&&mode!=="pass"&&!cur().bot&&!cur().remote&&G.phase!=="over"&&!G.away);
   let label;
   if(G.phase==="over")label="Game over";
+  else if(G.phase==="won")label=`${esc(G.P[G.winner].name)} wins!`;
   else if(G.phase==="ready")label=G.count?`Starting in ${G.count}…`:"Get ready…";
   else if(G.away)label="Reconnecting…";
   else if(mode==="pass")label=`${esc(cur().name)}'s turn`;
   else if(G.turn===viewer())label="Your turn";
   else label=G.oppAway?`${esc(cur().name)} has stepped away…`:`${esc(cur().name)} is ${cur().bot?"thinking":"guessing"}…`;
   const live=(G.phase==="play"||G.phase==="bonus")&&!G.away,tone=!live?"":mode==="pass"?(G.turn===0?"mine":"opp"):mine?"mine":"opp";
-  tb.className="turnbar "+tone;
+  tb.className="turnbar "+tone+(G.phase==="won"?" won":"");tb.style.setProperty("--c",G.winner!=null&&G.P[G.winner]?G.P[G.winner].c:"");
   tb.innerHTML=`<span>${label}</span>${timer&&!cur().bot&&G.phase==="play"?'<span class="clock" id="clk"></span>':""}`;
   $("board").classList.toggle("mine",tone==="mine");$("board").classList.toggle("opp",tone==="opp");
   // board
@@ -435,8 +464,8 @@ function render(){
     const s=["A1",null,"A2",null,"A3"][r];h+=s?lab(s):"<div></div>";
     for(let c=0;c<5;c++){
       if(!(r%2===0||c===1||c===3)){h+=`<div class="c v"></div>`;continue}
-      const k=r+","+c,vv=V[k],ch=vv?vv.ch:"",hi=sc.some(([a,b])=>a===r&&b===c),solved=slotsAt(r,c).some(x=>G.solved[x]!==undefined);
-      h+=`<button class="c o ${ch?(solved?"sv":"gr "+vv.st):""} ${hi&&!ch?"hi":""} ${G.fresh.includes(k)?"pop":""}" data-r="${r}" data-c="${c}" aria-label="row ${r+1} column ${c+1}">${esc(ch)}</button>`;
+      const k=r+","+c,vv=V[k],ans=G.phase==="over"&&G.ans&&!vv?ansAt(r,c):"",ch=vv?vv.ch:ans,hi=sc.some(([a,b])=>a===r&&b===c),solved=slotsAt(r,c).some(x=>G.solved[x]!==undefined);
+      h+=`<button class="c o ${ans?"rv":ch?(solved?"sv":"gr "+vv.st):""} ${hi&&!ch?"hi":""} ${G.fresh.includes(k)?"pop":""}" data-r="${r}" data-c="${c}" aria-label="row ${r+1} column ${c+1}">${esc(ch)}</button>`;
     }
   }
   $("board").innerHTML=h;G.sent=G.fresh;G.fresh=[];
@@ -491,12 +520,15 @@ function submit(){
 function play(slot,w){
   stopClock();
   const p=cur(),fb=score(G.ans[slot],w),before=seen();let news=0;
-  p.h[slot].push({w,fb});
+  G.n=(G.n||0)+1;p.h[slot].push({w,fb,n:G.n});
   if(!p.bot&&!p.remote){G.showLast=slot;G.showAt=Date.now();clr()}
   SLOTS[slot].forEach(([r,c],i)=>{const k=r+","+c;if(fb[i]!=="G")return;G.known[k]=w[i];if(!before[k]){G.kexp[k]=Date.now()+LIFE;G.fresh.push(k);news++}});
   let txt=`<strong>${esc(p.name)}</strong> guessed · ${news?news+" new teal"+(news>1?"s":""):"no new teals"}`;
   if(G.note){txt=G.note+" · "+txt;G.note=""}
-  if(fb==="GGGGG"){G.solved[slot]=G.turn;p.pts++;txt=`<strong>${esc(p.name)}</strong> solved a word!`}
+  // every word this guess completed counts, including crossing words filled in by its teals
+  const vis=seen(),done=IDS.filter(s=>G.solved[s]===undefined&&(s===slot&&fb==="GGGGG"||SLOTS[s].every(([r,c])=>vis[r+","+c])));
+  for(const s of done){G.solved[s]=G.turn;p.pts++}
+  if(done.length)txt=`<strong>${esc(p.name)}</strong> ${done.length>1?`solved ${done.length} words at once!`:"solved a word!"}`;
   if(IDS.every(s=>G.solved[s]!==undefined)){if(G.winner===undefined)G.winner=G.turn;setMsg(txt);render();return setTimeout(endGame,900)}
   if(G.winner===undefined&&p.pts>=WIN){G.winner=G.turn;G.turn^=1;setMsg(txt);render();return setTimeout(winCard,900)}
   if(mode==="pass"){
@@ -535,20 +567,60 @@ function botMove(){
 }
 
 // ---------- end of game ----------
+function tags(){const a=G.P.map(p=>String(p.name||"?").trim()),n=a[0][0]&&a[1][0]&&a[0][0].toLowerCase()===a[1][0].toLowerCase()?2:1;return a.map(x=>esc(x.slice(0,n)||"?"))}
+function showLog(){
+  const tg=tags(),you=NET==="srv"||mode!=="pass";
+  $("logKey").innerHTML=G.P.map((p,i)=>`<span><i class="who" style="--c:${p.c}">${tg[i]}</i>${esc(p.name)}${i===0&&you?" (you)":""}</span>`).join("");
+  $("logB").innerHTML=IDS.map(sl=>{
+    const all=[];G.P.forEach((p,i)=>(p.h[sl]||[]).forEach((x,j)=>all.push({...x,i,j})));
+    all.sort((a,b)=>(a.n||0)-(b.n||0)||a.j-b.j||a.i-b.i);
+    const w=G.ans&&typeof G.ans[sl]==="string"?G.ans[sl].toUpperCase():"",by=G.solved[sl];
+    return `<div class="lw"><h4><b>${sl} · ${esc(w)}</b><span>${by===undefined?"unsolved":"solved by "+esc(G.P[by].name)}</span></h4>${all.length?all.map(x=>`<div class="lrow" style="--c:${G.P[x.i].c}"><i class="who" style="--c:${G.P[x.i].c}">${tg[x.i]}</i><div class="row">${[...x.w].map((ch,k)=>`<div class="t ${x.fb[k]}">${esc(ch)}</div>`).join("")}</div></div>`).join(""):`<div class="lnone">No guesses.</div>`}</div>`}).join("");
+  $("log").classList.add("show");
+}
+function ansAt(r,c){for(const sl of slotsAt(r,c)){const i=SLOTS[sl].findIndex(([a,b])=>a===r&&b===c),w=G.ans&&G.ans[sl];if(typeof w==="string"&&w[i])return w[i]}return ""}
+// pixel fireworks: a low-res canvas over the page, bursts around the winner's score panel
+let fwRun=0;
+function fireworks(big){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches||!G||G.winner==null)return;
+  let cv=$("fw");if(!cv){cv=document.createElement("canvas");cv.id="fw";document.body.appendChild(cv)}
+  const PX=4,W=cv.width=Math.ceil(innerWidth/PX),H=cv.height=Math.ceil(innerHeight/PX),cx=cv.getContext("2d");
+  const css=getComputedStyle(document.documentElement),col=n=>css.getPropertyValue(n).trim()||"#fff";
+  const pal=[col(G.winner===0?"--me":"--opp"),col("--g"),col("--y"),"#ffffff","#ffd84a"];
+  const pill=$("pl"+G.winner),pr=pill?pill.getBoundingClientRect():{left:innerWidth/2,top:60,width:0,height:0};
+  const parts=[],shots=[],t0=performance.now(),run=++fwRun;
+  const n=big?14:5;
+  for(let i=0;i<n;i++){
+    const near=!big||i<4,x=near?pr.left+Math.random()*pr.width:Math.random()*innerWidth,y=near?pr.top+Math.random()*pr.height:innerHeight*(.1+Math.random()*.5);
+    shots.push({at:i*(big?260:300),x:x/PX,y:y/PX,c:pal[i%pal.length]});
+  }
+  function burst(b){const k=big?34:26;for(let i=0;i<k;i++){const a=Math.PI*2*i/k+Math.random()*.2,v=.5+Math.random()*.9;parts.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:60+Math.random()*30,c:Math.random()<.25?"#ffffff":b.c})}}
+  (function frame(now){
+    if(run!==fwRun)return;
+    while(shots.length&&now-t0>=shots[0].at)burst(shots.shift());
+    cx.clearRect(0,0,W,H);
+    for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.018;p.vx*=.985;p.life--;if(p.life>0&&(p.life>12||p.life%3)){cx.fillStyle=p.c;cx.fillRect(p.x|0,p.y|0,1,1)}}
+    for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
+    if(parts.length||shots.length)requestAnimationFrame(frame);else cx.clearRect(0,0,W,H);
+  })(t0);
+}
 function title(){const w=G.P[G.winner],l=G.P[G.winner^1];return G.flag?`${w.name} wins on time (${w.pts}–${l.pts})`:`${w.name} wins ${w.pts}–${l.pts}`}
 function winCard(){
   G.phase="won";if(NET!=="srv")stopClock();busy=true;thinking=false;render();
+  const left=IDS.filter(s=>G.solved[s]===undefined).length;
   $("endT").textContent=title();
-  $("endR").innerHTML=`<div>That's three words. The result is locked in, but ${IDS.filter(s=>G.solved[s]===undefined).length} word(s) are still hidden. Keep taking turns to crack them (they add to the final tally, but the winner stays the winner), or reveal them now.</div>`;
-  $("againBtn").textContent="Reveal the words";$("keepBtn").hidden=false;$("end").classList.add("show");
+  $("endR").textContent=`${left} word${left>1?"s":""} still hidden. Keep playing to add them to the tally (the win is locked in), or show them now.`;
+  $("againBtn").textContent="Show all words";$("keepBtn").hidden=false;$("logBtn").hidden=true;$("chgBtn").hidden=true;
+  $("end").classList.add("show");fireworks(false);
 }
 function endGame(){
   G.phase="over";if(NET!=="srv")stopClock();
   busy=false;thinking=false;$("keepBtn").hidden=true;$("againBtn").textContent="Play again";$("giveBtn").hidden=true;
+  const un=IDS.filter(s=>G.solved[s]===undefined).length;
   $("endT").textContent=title();
-  $("endR").innerHTML=IDS.map(s=>`<div><b>${esc(String(G.ans[s]).toUpperCase())}</b> · ${s}, ${G.solved[s]===undefined?"unsolved":"solved by "+esc(G.P[G.solved[s]].name)}<br>${G.P.map(p=>`${esc(p.name)}: ${p.h[s].map(x=>x.w.toUpperCase()).join(", ")||"no guesses"}`).join(" · ")}</div>`).join("");
-  $("chgBtn").hidden=NET!=="srv";
-  $("end").classList.add("show");render();showProposal();
+  $("endR").textContent=un?`Dashed squares are the letters nobody found.`:`Every word cracked.`;
+  $("logBtn").hidden=false;$("chgBtn").hidden=NET!=="srv";
+  $("end").classList.add("show");render();showProposal();fireworks(true);
 }
 // ---- changing settings between online games ----
 let proposing=null;
@@ -685,7 +757,7 @@ function declineInvite(c){
   const st=$("invStatus");st.hidden=false;st.className="status";st.textContent="Sending your regrets…";
   oneShot(c,{mode:"decline",name:($("n1b").value.trim()||"Your opponent").slice(0,12)},m=>{st.textContent=m?"Polite refusal sent. They'll get over it. Probably.":"Couldn't reach the server to send your regrets."});
 }
-const okH=h=>{const o=EMPTY();if(h&&typeof h==="object")for(const s of IDS)if(Array.isArray(h[s]))o[s]=h[s].filter(x=>x&&/^[a-z]{5}$/.test(x.w)&&/^[GYX]{5}$/.test(x.fb)).map(x=>({w:x.w,fb:x.fb}));return o};
+const okH=h=>{const o=EMPTY();if(h&&typeof h==="object")for(const s of IDS)if(Array.isArray(h[s]))o[s]=h[s].filter(x=>x&&/^[a-z]{5}$/.test(x.w)&&/^[GYX]{5}$/.test(x.fb)).map(x=>({w:x.w,fb:x.fb,n:+x.n||0}));return o};
 function onView(v){
   $("wait").classList.remove("show");clearInterval(waitTick);
   if(!G||G.gid!==v.gid){setDialect(v.spell==="us"?"us":"uk");G={gid:v.gid,sel:"A1",arr:[null,null,null,null,null],fresh:[]};prevPhase="";lastTurnKey="";lastMv=-1;$("end").classList.remove("show");$("giveBtn").hidden=true}
@@ -761,7 +833,7 @@ function syncSetup(){
   $("n2wrap").hidden=mode!=="pass";$("netWrap").hidden=!on;$("codeWrap").hidden=!j;$("sumBox").hidden=j;
   $("startBtn").textContent=!on?"Start":j?"Join":"Create game & invite";syncSettings();
 }
-function showSetup(){closeAll();resumeOffers();syncSetup();$("setup").classList.add("show")}
+function showSetup(){closeAll();$("end").classList.remove("show");resumeOffers();syncSetup();$("setup").classList.add("show")}
 function resumeOffers(){
   const g=store.get("xwdl-net",null);let html="";
   if(g&&g.code&&Date.now()-g.t<6*3600e3)html=`<div class="resume"><p>You have an online game in progress (code ${esc(g.code)})</p><button class="go me" id="resG">Rejoin</button><button class="ghost" id="resX" style="width:100%;margin-top:6px;min-height:38px">Forget it</button></div>`;
@@ -783,6 +855,8 @@ $("againBtn").onclick=()=>{
   if(!$("keepBtn").hidden)return NET==="srv"?send({t:"reveal"}):reveal();
   if(NET==="srv"){$("end").classList.remove("show");setMsg("Rematch!");return send({t:"again"})}
   showSetup()};
+$("logBtn").onclick=()=>{if(G)showLog()};
+$("logX").onclick=()=>$("log").classList.remove("show");
 $("keepBtn").onclick=()=>NET==="srv"?send({t:"keep"}):keepGoing();
 $("giveBtn").onclick=()=>NET==="srv"?send({t:"reveal"}):reveal();
 

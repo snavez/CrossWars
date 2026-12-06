@@ -94,3 +94,23 @@ const H4 = connect("h4", { mode: "create", code: "EF56", token: "a", name: "", s
 tick(15 * 60e3 + 10); assert.equal(H4.last().phase, "expired");
 assert.equal(connect("late", { mode: "join", token: "z", name: "Late" }).last().t, "expired");
 console.log("all room tests passed");
+
+// --- one guess that completes a crossing word scores both, and a bonus round ends when the board is full ---
+room = new Room(null, io); saved = null; socks.length = 0;
+const H9 = connect("h4", { mode: "create", code: "EF56", token: "a", name: "Zoe", s: "uk-0-n-0" });
+const F9 = connect("f4", { mode: "join", token: "b", name: "Finn" });
+{
+  const g = saved.game, a = g.ans;
+  for (const r of [1, 2, 3, 4]) { g.known[r + ",1"] = a.D1[r]; g.kt[r + ",1"] = now; } // D1 needs only its top letter
+  rehydrate();
+  say(H9, { t: "guess", slot: "A1", w: a.A1 });
+  assert.equal(saved.game.solved.D1, 0, "crossing word credited"); assert.equal(saved.game.P[0].pts, 2, "two words, two points");
+  assert.match(H9.last("view").msg, /solved 2 words/);
+  // finish the board in a bonus round, the last word arriving via crossings only
+  const g2 = saved.game; g2.P[0].pts = 3; g2.winner = 0; for (const r of [1, 3]) { g2.known[r + ",3"] = a.D2[r]; g2.kt[r + ",3"] = now; } rehydrate(); room.st.phase = "bonus";
+  say(F9, { t: "guess", slot: "A2", w: a.A2 }); say(H9, { t: "guess", slot: "A3", w: a.A3 });
+  assert.ok(saved.game.solved.D2 !== undefined, "D2 filled by crossings");
+  assert.equal(saved.phase, "over", "game ends when the board is full"); assert.ok(H9.last("view").ans);
+  const n = H9.last("view").P[0].h.A1[0].n; assert.equal(typeof n, "number", "guess order recorded");
+}
+console.log("crossing tests passed");

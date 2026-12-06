@@ -145,11 +145,14 @@ export class Room {
     this.spend();
     const before = this.seen(), fb = score(g.ans[slot], w), name = st.seats[seat].name;
     g.tc++; g.mv++; g.fresh = [];
-    g.P[seat].h[slot].push({ w, fb });
+    g.P[seat].h[slot].push({ w, fb, n: g.mv });
     let news = 0;
     SLOTS[slot].forEach(([r, c], i) => { const k = r + "," + c; if (fb[i] !== "G") return; g.known[k] = w[i]; if (!before[k]) { g.kt[k] = this.now(); g.fresh.push(k); news++; } });
     g.msg = `${name} guessed · ${news ? news + " new teal" + (news > 1 ? "s" : "") : "no new teals"}`;
-    if (fb === "GGGGG") { g.solved[slot] = seat; g.P[seat].pts++; g.msg = `${name} solved a word!`; }
+    // every word this guess completed counts, including crossing words filled in by its teals
+    const vis = this.seen(), done = IDS.filter(s => g.solved[s] === undefined && (s === slot && fb === "GGGGG" || SLOTS[s].every(([r, c]) => vis[r + "," + c])));
+    for (const s of done) { g.solved[s] = seat; g.P[seat].pts++; }
+    if (done.length) g.msg = done.length > 1 ? `${name} solved ${done.length} words at once!` : `${name} solved a word!`;
     if (IDS.every(s => g.solved[s] !== undefined)) { if (g.winner == null) g.winner = seat; return this.finish(); }
     if (g.winner == null && g.P[seat].pts >= WIN) { g.winner = seat; g.turn ^= 1; st.phase = "won"; g.deadline = 0; this.save(); return this.broadcast(); }
     g.turn ^= 1; this.startTurn(); this.save(); this.broadcast();
